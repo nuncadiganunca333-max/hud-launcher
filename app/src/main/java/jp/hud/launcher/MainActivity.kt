@@ -712,7 +712,12 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
     private fun pickWidget(slot: String) {
         val awm = android.appwidget.AppWidgetManager.getInstance(this)
         val prefer = if (slot == "cal") listOf("timetree", "calendar") else listOf("tesla", "timetree")
-        val providers = awm.installedProviders.sortedWith(compareBy(
+        // 古い版など、アプリ側が「一覧に出さない」としているウィジェットは除く
+        val visible = awm.installedProviders.filter {
+            android.os.Build.VERSION.SDK_INT < 28 ||
+                (it.widgetFeatures and android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER) == 0
+        }
+        val providers = visible.sortedWith(compareBy(
             { p -> prefer.indexOfFirst { p.provider.packageName.contains(it, true) }.let { if (it < 0) 99 else it } },
             { it.loadLabel(packageManager).lowercase() }))
         if (providers.isEmpty()) { toast("追加できるウィジェットがありません"); return }
