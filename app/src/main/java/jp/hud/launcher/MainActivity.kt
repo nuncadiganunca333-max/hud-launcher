@@ -202,8 +202,8 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
         if (talkRequested) { talkRequested = false; intent = Intent(this, MainActivity::class.java); handler.postDelayed({ startAssistant() }, 250) }
         else { wakeDeadline = System.currentTimeMillis() + WAKE_WINDOW_MS + 1500; startWake(1500) }
         handler.postDelayed({ maybeMorningBriefing() }, 3200)
-        // ホーム画面に追加されたショートカットが増減していたら、アプリ一覧を読み直す
-        prefs.getString("pins", "[]").let { if (it != pinsLoaded) loadApps() }
+        // 新しく入れた・消したアプリやショートカットを反映するため、ホームに戻るたびにアプリ一覧を読み直す
+        loadApps()
         refreshTasks()
         if (TaskStore.key(this).isNotEmpty() && System.currentTimeMillis() - lastTaskSyncTry > 10 * 60 * 1000) syncTasks(manual = false)
         NotifService.sink = { onNotif(it, live = true) }
