@@ -42,7 +42,8 @@
    {"headline": "今日の全体像を1文で（60字以内）", "tasks": [{"t": "やること（40字以内、動詞で終える。例：富士市の見積に返信する）", "p": 1, "from": "相手の名前や案件名", "due": "期限があれば（例：今日17時）", "link": "元のメールやSlackへのリンク"}]}
    tasks には、引き継いだ朝の分（文面はそのまま）と新しく拾った分を入れます。新しい分が引き継いだ分と同じ件なら、引き継いだ文面のほうを使い、重複させません。link は、そのタスクの元になったやりとりへのリンクです。Slackはメッセージのパーマリンク（ツールの結果にあるURL）、Gmailは `https://mail.google.com/mail/u/0/#all/<スレッドID>`（Gmailのアカウントのメールアドレスが分かれば `https://mail.google.com/mail/?authuser=<そのアドレス>#all/<スレッドID>`）。引き継いだタスクは、前の link をそのまま使います。分からなければ省略します。p は 急ぎ=1、今日中=2、今週中でよい=3。from と due は無ければ省略。最大20件、急ぎ順。金額・個人の連絡先・メール本文の引用は入れず、何をすべきかが分かる短い表現にします。
 3. `HUD_KEY='Y6OlJdfr1pLela8GL1_EeyR1AuAHE8dLqWg_Vobu5Lo' python3 push_tasks.py morning /tmp/tasks.json` を実行します。
-4. 週の分で「完了」と判断したものが1件以上あるときだけ、/tmp/weekly.json に、今の週の分の headline と、完了したものを除いた tasks（文面・from・due はそのまま）を書き、`HUD_KEY='...（同じ値）' python3 push_tasks.py weekly /tmp/weekly.json` を実行します。
+4. 週の分に、朝の分と同じ件（同じ相手・同じ用件。言い回しが違っても同じ件なら同じ）が残っていれば、週の分からは外します（待ち受けに同じタスクが2つ並ばないようにするため）。
+   週の分で「完了」と判断したもの、または朝の分と同じ件として外したものが1件以上あるときだけ、/tmp/weekly.json に、今の週の分の headline と、完了したものを除いた tasks（文面・from・due はそのまま）を書き、`HUD_KEY='...（同じ値）' python3 push_tasks.py weekly /tmp/weekly.json` を実行します。
 5. `git add tasks-morning.enc tasks-weekly.enc && git commit -m "morning tasks" && git push origin data` を実行します。コミットするのは tasks-morning.enc と tasks-weekly.enc だけです。暗号化前のJSONや HUD_KEY の値は、絶対にリポジトリへ入れません。新しいブランチは作りません。
 6. 出力の最後に「待ち受けへの送信：成功」または「失敗（理由）」を1行で書きます。失敗しても、まとめ自体は必ず出力します。
 

@@ -20,6 +20,7 @@
 4. 「未返信」：Yudaiさんがまだ返していないもの。
 5. 来週に日付の決まった予定や締切がやりとりの中に出ていれば、日付順に列挙します。
 6. 該当が少ない週は、無理に項目を増やさず短くまとめます。
+8. 待ち受けに出ている朝の分（`HUD_KEY='Y6OlJdfr1pLela8GL1_EeyR1AuAHE8dLqWg_Vobu5Lo' python3 push_tasks.py read morning` で確認できます。data ブランチで実行し、「cryptography が必要」と出たら `pip install --break-system-packages cryptography`）と同じ件は、待ち受け用の tasks に入れません。同じタスクが2つ並ばないようにするためです。
 7. Yudaiさんがすでに返信・提出・対応を済ませたもの（送信済みメールやSlackでの返信で確認できるもの）は、「来週やること」「未返信」に入れません。迷うものは残します。
 
 【待ち受けへ届ける】
