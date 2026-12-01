@@ -3,7 +3,8 @@
 
 使い方:  HUD_KEY=<合言葉> python3 push_tasks.py morning tasks.json
          HUD_KEY=<合言葉> python3 push_tasks.py weekly  tasks.json
-         HUD_KEY=<合言葉> python3 push_tasks.py read morning   （いま届いている内容をJSONで表示）
+         HUD_KEY=<合言葉> python3 push_tasks.py calendar cal.json （カレンダーに入れたタスクの控え）
+         HUD_KEY=<合言葉> python3 push_tasks.py read morning|weekly|calendar   （いまの内容をJSONで表示）
 
 tasks.json の形:
 {
@@ -36,9 +37,9 @@ def read(kind):
     print(json.dumps(data, ensure_ascii=False, indent=1))
 
 def main():
-    if len(sys.argv) == 3 and sys.argv[1] == "read" and sys.argv[2] in ("morning", "weekly"):
+    if len(sys.argv) == 3 and sys.argv[1] == "read" and sys.argv[2] in ("morning", "weekly", "calendar"):
         return read(sys.argv[2])
-    if len(sys.argv) != 3 or sys.argv[1] not in ("morning", "weekly"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("morning", "weekly", "calendar"):
         sys.exit(__doc__)
     kind, src = sys.argv[1], sys.argv[2]
     aes = load_key()
