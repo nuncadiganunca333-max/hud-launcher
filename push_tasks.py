@@ -57,6 +57,9 @@ def main():
             v = str(t.get(f, "") or "").strip()
             if v:
                 item[f] = v[:40]
+        link = str(t.get("link", "") or "").strip()
+        if link.startswith("https://"):
+            item["link"] = link[:400]
         tasks.append(item)
     jst = datetime.timezone(datetime.timedelta(hours=9))
     payload = {"v": 1, "kind": kind, "updated": datetime.datetime.now(jst).isoformat(timespec="seconds"),
