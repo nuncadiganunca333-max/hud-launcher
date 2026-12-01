@@ -692,9 +692,13 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
         if (slot == "module") {
             if (modViews.isEmpty()) { pendingModReplace = -1; pickWidget(slot); return }
             AlertDialog.Builder(this).setTitle(title)
-                .setItems(arrayOf("ウィジェットを変更", "ウィジェットを外す")) { _, w ->
+                .setItems(arrayOf("ウィジェットを追加", "ウィジェットを変更", "ウィジェットを外す")) { _, w ->
                     if (modIndex >= modViews.size) modIndex = 0
-                    if (w == 0) { pendingModReplace = modIndex; pickWidget(slot) } else removeWidget(slot)
+                    when (w) {
+                        0 -> { pendingModReplace = -1; pickWidget(slot) }
+                        1 -> { pendingModReplace = modIndex; pickWidget(slot) }
+                        else -> removeWidget(slot)
+                    }
                 }.show()
             return
         }
@@ -707,7 +711,7 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
 
     private fun pickWidget(slot: String) {
         val awm = android.appwidget.AppWidgetManager.getInstance(this)
-        val prefer = if (slot == "cal") listOf("timetree", "calendar") else listOf("tesla")
+        val prefer = if (slot == "cal") listOf("timetree", "calendar") else listOf("tesla", "timetree")
         val providers = awm.installedProviders.sortedWith(compareBy(
             { p -> prefer.indexOfFirst { p.provider.packageName.contains(it, true) }.let { if (it < 0) 99 else it } },
             { it.loadLabel(packageManager).lowercase() }))
