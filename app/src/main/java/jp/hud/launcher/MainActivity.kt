@@ -452,6 +452,22 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
 
     private fun saveDock(keys: List<String>) = prefs.edit().putString("dock", keys.joinToString("|")).apply()
 
+    /** アプリ一覧の長押しメニュー（リング登録・アンインストール） */
+    private fun showAppMenu(app: AppEntry, after: () -> Unit) {
+        val docked = hud.dock.any { it.key == app.key }
+        val removable = try {
+            val f = packageManager.getApplicationInfo(app.pkg, 0).flags
+            f and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0 || f and android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0
+        } catch (e: Exception) { false }
+        val items = mutableListOf(if (docked) "リングから外す" else "リングに登録")
+        if (removable) items += "アンインストール"
+        AlertDialog.Builder(this).setTitle(app.label)
+            .setItems(items.toTypedArray()) { _, w ->
+                if (w == 0) { toggleDock(app); after() }
+                else safeStart(Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:${app.pkg}")))
+            }.show()
+    }
+
     private fun toggleDock(app: AppEntry) {
         val keys = prefs.getString("dock", "")!!.split("|").filter { it.isNotEmpty() }.toMutableList()
         if (keys.remove(app.key)) {
@@ -1903,7 +1919,10 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
         if (requestCode == REQ_FINE) { if (drive.isShowing) startSpeed(); return }
         if (requestCode == REQ_MIC) {
             if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) startAssistant()
-            else toast("マイクの許可がないと話しかけられません")
+            else AlertDialog.Builder(this).setTitle("マイクが許可されていません")
+                .setMessage("話しかけるには、設定でマイクを許可してください。")
+                .setPositiveButton("設定を開く") { _, _ -> safeStart(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName"))) }
+                .setNegativeButton("閉じる", null).show()
         }
     }
 
@@ -2522,7 +2541,7 @@ ${memories().ifEmpty { listOf("（まだなし）") }.joinToString("\n") { "・$
                         }.show()
                     return@setOnItemLongClickListener true
                 }
-                toggleDock(app); (adapter as BaseAdapter).notifyDataSetChanged(); true
+                showAppMenu(app) { (adapter as BaseAdapter).notifyDataSetChanged() }; true
             }
         }
         indexBar = IndexBar(this).apply {
@@ -2663,7 +2682,7 @@ ${memories().ifEmpty { listOf("（まだなし）") }.joinToString("\n") { "・$
                 val loc = IntArray(2); v.getLocationInWindow(loc)
                 launch(app, android.graphics.Rect(loc[0], loc[1], loc[0] + v.width, loc[1] + v.height)); closeDrawer()
             }
-            cell.setOnLongClickListener { toggleDock(app); applyFilter(); true }
+            cell.setOnLongClickListener { SoundFx.play(SoundFx.Fx.DONE); showAppMenu(app) { applyFilter() }; true }
             freqRow.addView(cell)
         }
     }
