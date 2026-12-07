@@ -17,14 +17,19 @@
 
 【今出ているタスクを読む】
 1. このリポジトリのクローンの中で `git fetch origin data && git checkout -B data origin/data` を実行し、data ブランチに切り替えます（main ではありません）。
-2. `HUD_KEY='Y6OlJdfr1pLela8GL1_EeyR1AuAHE8dLqWg_Vobu5Lo' python3 push_tasks.py read morning` と `... read weekly` と `... read calendar` を実行し、今出ているタスクを確認します（「cryptography が必要」と出たら `pip install --break-system-packages cryptography` を実行してからやり直します）。
+2. `HUD_KEY='Y6OlJdfr1pLela8GL1_EeyR1AuAHE8dLqWg_Vobu5Lo' python3 push_tasks.py read morning` と `... read weekly` と `... read calendar` と `... read done` を実行し、今出ているタスクを確認します（「cryptography が必要」と出たら `pip install --break-system-packages cryptography` を実行してからやり直します）。
+
+【完了の記録（tasks-done.enc）】
+`read done` で読める「完了の記録」は、Yudaiさんが終えた・消したタスクの一覧です（t=文面、from、date=完了と判断した日、why=根拠）。
+- 新しく拾うタスクが、完了の記録にある件と同じ件（同じ相手・同じ用件。言い回しが違っても同じ件なら同じ）なら、拾いません。例外は、記録の date より後に、相手から新しい依頼・催促・質問が届いている場合だけです。メールやSlackのやりとりが古いまま残っているだけでは、拾い直しません。
+- 今日「完了」と判断したタスクは、すべて完了の記録に足します（date は今日、why は根拠）。記録は date が60日以内のものだけ残します。
 
 【終わったタスクの判断】
 今出ているタスクを1件ずつ、GmailとSlackで確かめます。確認する期間は、そのタスクが出てから現在まで（分からなければ直近7日）です。次のどれかに当てはまるときだけ「完了」とみなして外します。
 - Yudaiさんが、その件のメールスレッドやSlackのスレッド・DMで返信・回答・提出・送付をしている（Gmailの送信済みも確認します）。
 - 相手から、その件が済んだ・不要になった・取り下げられた・別の人が対応した、と分かる連絡がある。
 - 日付の決まった予定（「◯日に現地確認」「◯日開催の会議に出席」など）で、その日が過ぎている。
-- カレンダーで消されている：`read calendar` の控えにある文面（Claudeが前にカレンダーへ入れたもの）なのに、Googleカレンダーで今日から30日前〜90日後の範囲を「HUDタスク」で検索しても、その文面の予定（タイトル、または説明の「・」の行）が見つからない。Yudaiさんが自分で消したものなので、完了として扱います（根拠は「カレンダーで削除」）。Googleカレンダーのツールが使えない日は、この判断をしません。
+- カレンダーで消されている（この判断は毎回必ず行います）：`read calendar` の控えにある文面（Claudeが前にカレンダーへ入れたもの）なのに、Googleカレンダーで今日から30日前〜90日後の範囲を「HUDタスク」で検索しても、その文面の予定（タイトル、または説明の「・」の行）が見つからない。Yudaiさんが自分で消したもの（待ち受けでチェックを付けたときも、待ち受けがカレンダーの予定を消します）なので、完了として扱います（根拠は「カレンダーで削除」）。まとめた枠の予定で「・」の行だけが消されている場合も、その行のタスクは完了です。Googleカレンダーのツールが使えない日は、この判断をしません。
 迷うもの・証拠が見つからないものは外さず、そのまま残します。外すかどうかを推測で決めません。
 引き継ぐタスクの文面（t）は、一字も変えずにそのまま使います（待ち受け側で、Yudaiさんが自分で付けた完了の印が文面で結びついているため）。優先度（p）・from・due は、新しい情報があれば更新して構いません。
 
@@ -44,7 +49,8 @@
 3. `HUD_KEY='Y6OlJdfr1pLela8GL1_EeyR1AuAHE8dLqWg_Vobu5Lo' python3 push_tasks.py morning /tmp/tasks.json` を実行します。
 4. 週の分に、朝の分と同じ件（同じ相手・同じ用件。言い回しが違っても同じ件なら同じ）が残っていれば、週の分からは外します（待ち受けに同じタスクが2つ並ばないようにするため）。
    週の分で「完了」と判断したもの、または朝の分と同じ件として外したものが1件以上あるときだけ、/tmp/weekly.json に、今の週の分の headline と、完了したものを除いた tasks（文面・from・due はそのまま）を書き、`HUD_KEY='...（同じ値）' python3 push_tasks.py weekly /tmp/weekly.json` を実行します。
-5. `git add tasks-morning.enc tasks-weekly.enc && git commit -m "morning tasks" && git push origin data` を実行します。コミットするのは tasks-morning.enc と tasks-weekly.enc だけです。暗号化前のJSONや HUD_KEY の値は、絶対にリポジトリへ入れません。新しいブランチは作りません。
+5. /tmp/done.json に完了の記録（今ある記録＋今日完了と判断したもの、60日以内）を {"headline": "", "tasks": [{"t": "文面", "from": "相手", "date": "YYYY-MM-DD", "why": "根拠"}, ...]} の形で書き、`HUD_KEY='...（同じ値）' python3 push_tasks.py done /tmp/done.json` を実行します。
+5-2. `git add tasks-morning.enc tasks-weekly.enc tasks-done.enc && git commit -m "morning tasks" && git push origin data` を実行します。コミットするのは tasks-morning.enc・tasks-weekly.enc・tasks-done.enc だけです。暗号化前のJSONや HUD_KEY の値は、絶対にリポジトリへ入れません。新しいブランチは作りません。
 6. 出力の最後に「待ち受けへの送信：成功」または「失敗（理由）」を1行で書きます。失敗しても、まとめ自体は必ず出力します。
 
 【Googleカレンダーに反映する】
@@ -73,6 +79,6 @@ Yudaiさんは、Claudeが入れた予定を自分で好きな時間に移して
 7. 出力の最後に「カレンダー：追加◯件・繰り越し◯件・削除◯件」と1行書きます。
 
 【守ること】
-- メールの送信、Slackへの投稿、下書き作成、ラベル変更、削除などは一切行いません。GmailとSlackに対しては読み取りだけです。外への書き込みは、上の手順による data ブランチへの tasks-morning.enc と tasks-weekly.enc の保存と、Googleカレンダーの「HUDタスク」の印がついた予定の作成・変更・削除だけです。
+- メールの送信、Slackへの投稿、下書き作成、ラベル変更、削除などは一切行いません。GmailとSlackに対しては読み取りだけです。外への書き込みは、上の手順による data ブランチへの tasks-*.enc の保存と、Googleカレンダーの「HUDタスク」の印がついた予定の作成・変更・削除だけです。
 - 内容を推測で補いません。期限や金額は、書かれているものだけを記載します。
 - GmailまたはSlackにアクセスできなかった場合は、どちらが確認できなかったかを冒頭に明記します。

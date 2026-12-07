@@ -4,7 +4,8 @@
 使い方:  HUD_KEY=<合言葉> python3 push_tasks.py morning tasks.json
          HUD_KEY=<合言葉> python3 push_tasks.py weekly  tasks.json
          HUD_KEY=<合言葉> python3 push_tasks.py calendar cal.json （カレンダーに入れたタスクの控え）
-         HUD_KEY=<合言葉> python3 push_tasks.py read morning|weekly|calendar   （いまの内容をJSONで表示）
+         HUD_KEY=<合言葉> python3 push_tasks.py done done.json   （完了・削除済みの記録）
+         HUD_KEY=<合言葉> python3 push_tasks.py read morning|weekly|calendar|done   （いまの内容をJSONで表示）
 
 tasks.json の形:
 {
@@ -36,16 +37,19 @@ def read(kind):
     data = json.loads(aes.decrypt(raw[:12], raw[12:], None).decode("utf-8"))
     print(json.dumps(data, ensure_ascii=False, indent=1))
 
+KINDS = ("morning", "weekly", "calendar", "done")
+
 def main():
-    if len(sys.argv) == 3 and sys.argv[1] == "read" and sys.argv[2] in ("morning", "weekly", "calendar"):
+    if len(sys.argv) == 3 and sys.argv[1] == "read" and sys.argv[2] in KINDS:
         return read(sys.argv[2])
-    if len(sys.argv) != 3 or sys.argv[1] not in ("morning", "weekly", "calendar"):
+    if len(sys.argv) != 3 or sys.argv[1] not in KINDS:
         sys.exit(__doc__)
     kind, src = sys.argv[1], sys.argv[2]
     aes = load_key()
     data = json.load(open(src, encoding="utf-8"))
     tasks = []
-    for t in data.get("tasks", [])[:30]:
+    limit = 30 if kind in ("morning", "weekly") else 300
+    for t in data.get("tasks", [])[:limit]:
         text = str(t.get("t", "")).strip()
         if not text:
             continue
@@ -53,10 +57,10 @@ def main():
         if kind == "morning":
             p = t.get("p", 2)
             item["p"] = p if p in (1, 2, 3) else 2
-        for f in ("from", "due"):
+        for f in ("from", "due", "date", "why"):
             v = str(t.get(f, "") or "").strip()
             if v:
-                item[f] = v[:40]
+                item[f] = v[:60]
         link = str(t.get("link", "") or "").strip()
         if link.startswith("https://"):
             item["link"] = link[:400]
