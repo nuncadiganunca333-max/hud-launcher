@@ -97,6 +97,7 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
     private var lon = 138.48
     private var placeName = "SHIMIZU / SHIZUOKA"
     private val REQ_LOC = 52
+    private val REQ_CALW = 71
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -205,6 +206,7 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
         // 新しく入れた・消したアプリやショートカットを反映するため、ホームに戻るたびにアプリ一覧を読み直す
         loadApps()
         refreshTasks()
+        if (TaskCal.hasPending(this)) TaskCal.flush(this)
         if (TaskStore.key(this).isNotEmpty() && System.currentTimeMillis() - lastTaskSyncTry > 10 * 60 * 1000) syncTasks(manual = false)
         NotifService.sink = { onNotif(it, live = true) }
         startMedia()
@@ -1913,6 +1915,7 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_CALW) { TaskCal.flush(this); return }
         if (requestCode == REQ_LOC) { lastWeather = 0; fetchWeather(); checkCarConnected(); startVisualizer(); startWake(800); return }
         if (requestCode == REQ_CAM) { if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) openScan(scanQuestion); return }
         if (requestCode == REQ_BT) { if (btGranted()) { checkCarConnected(); pickCar() }; return }
@@ -2325,7 +2328,7 @@ ${memories().ifEmpty { listOf("（まだなし）") }.joinToString("\n") { "・$
             }
             "complete_task" -> {
                 val done = TaskStore.completeMatching(this, input.optString("keyword"))
-                ui { refreshTasks() }
+                ui { refreshTasks(); if (done != null && TaskStore.all(this).any { it.text == done && it.tier > 0 }) syncTaskToCalendar(done, true) }
                 if (done == null) "該当する未完了のタスクはありません" else "完了にしました：$done"
             }
             "open_notification" -> {
@@ -2911,7 +2914,17 @@ ${memories().ifEmpty { listOf("（まだなし）") }.joinToString("\n") { "・$
         }
     }
 
-    override fun onTaskToggle(id: String) { TaskStore.toggle(this, id); refreshTasks() }
+    override fun onTaskToggle(id: String) {
+        TaskStore.toggle(this, id); refreshTasks()
+        TaskStore.all(this).firstOrNull { it.id == id && it.tier > 0 }?.let { syncTaskToCalendar(it.text, it.done) }
+    }
+
+    /** 待ち受けで完了にしたタスクを、カレンダーの予定からも消す（翌朝のまとめが完了として扱う） */
+    private fun syncTaskToCalendar(text: String, done: Boolean) {
+        if (!done) { TaskCal.undo(this, text); return }
+        TaskCal.complete(this, text)
+        if (!TaskCal.canWrite(this)) requestPermissions(arrayOf(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR), REQ_CALW)
+    }
 
     private fun askNewTask() {
         val et = EditText(this).apply { hint = "やること"; setSingleLine() }
