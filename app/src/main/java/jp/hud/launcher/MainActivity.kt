@@ -44,7 +44,7 @@ data class AppEntry(val label: String, val pkg: String, val cls: String) {
     val key get() = "$pkg/$cls"
 }
 
-class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, AssistantOverlay.Listener, DriveView.Listener, ScanOverlay.Listener, PayOverlay.Listener, CockpitView.Listener {
+class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, AssistantOverlay.Listener, DriveView.Listener, ScanOverlay.Listener, PayOverlay.Listener {
 
     private val CYAN = Color.rgb(0, 229, 255)
     private lateinit var hud: HudView
@@ -81,7 +81,6 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
     private val recentNotifs = ArrayDeque<NotifItem>()
     private val REQ_MIC = 51
     private lateinit var moduleFrame: FrameLayout
-    private lateinit var cockpit: CockpitView
     private lateinit var widgetHost: android.appwidget.AppWidgetHost
     private var widgetView: android.appwidget.AppWidgetHostView? = null
     private var moduleRect = android.graphics.RectF()
@@ -110,14 +109,10 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
         root.addView(glBg, FrameLayout.LayoutParams(-1, -1))
         hud = HudView(this).also { it.listener = this; it.gl = glBg; it.iconOf = { a -> iconOf(a) } }
         root.addView(hud, FrameLayout.LayoutParams(-1, -1))
-        cockpit = CockpitView(this).also { it.listener = this }
-        root.addView(cockpit, FrameLayout.LayoutParams(-1, -1))
         moduleFrame = SwipeFrame(this)
         root.addView(moduleFrame, FrameLayout.LayoutParams(-1, -1))
         widgetHost = android.appwidget.AppWidgetHost(this, 4711)
         restoreWidget()
-        hud.visibility = if (cockpitOn()) View.GONE else View.VISIBLE
-        cockpit.visibility = if (cockpitOn()) View.VISIBLE else View.GONE
         alert = AlertOverlay(this).also { it.listener = this }
         assistant = AssistantOverlay(this).also { it.listener = this; it.onState = { st -> if (::hud.isInitialized) hud.listening = st == AssistantOverlay.State.LISTENING } }
         drive = DriveView(this).also { it.listener = this }
@@ -146,7 +141,7 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
 
         root.setOnApplyWindowInsetsListener { v, ins ->
             val bars = ins.getInsets(WindowInsets.Type.systemBars())
-            hud.setInsets(bars.top, bars.bottom); cockpit.setInsets(bars.top, bars.bottom)
+            hud.setInsets(bars.top, bars.bottom)
             drawer.setPadding(dp(16), bars.top + dp(12), dp(16), bars.bottom + dp(12))
             ins
         }
@@ -156,12 +151,11 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
         super.onResume()
         loadApps()
         refreshPay()
-        if (!cockpitOn()) hud.start()
+        hud.start()
         handler.post(statsLoop)
         hud.wake()
-        if (cockpitOn()) resumeCockpit()
         // 他のアプリから戻ったときは、3D描画のレイヤーを毎回作り直す（描画先が失われていても確実に復帰させる）
-        if (pipSafe() || cockpitOn()) { glBg.visibility = View.GONE; hud.gl = null }
+        if (pipSafe()) { glBg.visibility = View.GONE; hud.gl = null }
         else {
             glBg.visibility = View.VISIBLE; hud.gl = glBg
             // 3D描画の作り直しは、PiPへの切り替えが終わってから
@@ -529,9 +523,9 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
     private fun slotKey(slot: String) = if (slot == "cal") "calWidgetId" else "widgetId"
     private fun setLinked(slot: String, v: Boolean) { if (slot == "cal") hud.calendarLinked = v else hud.moduleLinked = v }
 
-    override fun onModuleRect(r: android.graphics.RectF) { if (cockpitOn()) return; slotRects["module"] = android.graphics.RectF(r); placeWidget("module") }
+    override fun onModuleRect(r: android.graphics.RectF) { slotRects["module"] = android.graphics.RectF(r); placeWidget("module") }
     override fun onCalendarRect(r: android.graphics.RectF?) {
-        if (r == null || cockpitOn()) slotRects.remove("cal") else slotRects["cal"] = android.graphics.RectF(r)
+        if (r == null) slotRects.remove("cal") else slotRects["cal"] = android.graphics.RectF(r)
         placeWidget("cal")
     }
 
@@ -549,9 +543,7 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
         val info = v.appWidgetInfo
         // ウィジェット本来の高さで描画してから、枠に収まるよう縮小する（詰め込みによる文字の重なり防止）
         val wantH = maxOf(rect.height(), (info?.minHeight ?: 0).toFloat(), 130 * d)
-        // 計器の枠は幅が狭いので、横長のウィジェットは幅にも合わせて縮める
-        val wantW = if (cockpitOn()) maxOf(rect.width(), (info?.minWidth ?: 0).toFloat()) else rect.width()
-        val scale = minOf(rect.height() / wantH, rect.width() / wantW).coerceAtMost(1f)
+        val scale = (rect.height() / wantH).coerceAtMost(1f)
         val natW = rect.width() / scale
         val natH = rect.height() / scale
         val lp = FrameLayout.LayoutParams(natW.toInt(), natH.toInt())
@@ -597,7 +589,7 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
     }
 
     /** ページ数：ウィジェット＋（外画面なら）再生コントロール */
-    private fun modPageCount() = modViews.size + if (::hud.isInitialized && !cockpitOn() && hud.mediaInModule) 1 else 0
+    private fun modPageCount() = modViews.size + if (::hud.isInitialized && hud.mediaInModule) 1 else 0
 
     override fun onModuleSwipe(dir: Int) = switchModule(dir)
 
@@ -605,7 +597,7 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
         if (modIndex >= modPageCount()) modIndex = 0
         widgetView = modViews.getOrNull(modIndex)
         widgetView?.let { slotViews["module"] = it } ?: slotViews.remove("module")
-        hud.moduleLinked = modViews.isNotEmpty(); cockpit.widgetLinked = modViews.isNotEmpty()
+        hud.moduleLinked = modViews.isNotEmpty()
         hud.modulePages = modPageCount(); hud.modulePage = modIndex
         hud.moduleMediaPage = modIndex >= modViews.size && hud.mediaInModule
         placeModule()
@@ -817,7 +809,6 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
     }
 
     private fun rebuildGl() {
-        if (cockpitOn()) return
         val old = glBg
         val idx = rootView.indexOfChild(old).coerceAtLeast(0)
         val fresh = GLBackground(this)
@@ -828,99 +819,8 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
         fresh.paused = false
     }
 
-    // ---------- コックピット風のホーム ----------
-    private fun cockpitOn() = prefs.getBoolean("cockpit", true)
-    private var cockpitLocatedAt = 0L
-    private var cockpitTick = 0
-    private var cockpitDim = false
-
-    private fun setCockpit(on: Boolean) {
-        if (on == cockpitOn()) return
-        prefs.edit().putBoolean("cockpit", on).commit()
-        SoundFx.play(SoundFx.Fx.OPEN)
-        recreate()
-    }
-
-    private fun resumeCockpit() {
-        cockpitTick = 0; dimCockpit(false)
-        val fine = android.Manifest.permission.ACCESS_FINE_LOCATION; val coarse = android.Manifest.permission.ACCESS_COARSE_LOCATION
-        val ok = android.content.pm.PackageManager.PERMISSION_GRANTED
-        // 地図の現在地を正確にするため、詳しい位置の許可を1回だけ聞く
-        if (checkSelfPermission(coarse) == ok && checkSelfPermission(fine) != ok && !prefs.getBoolean("askedFineMap", false)) {
-            prefs.edit().putBoolean("askedFineMap", true).apply()
-            requestPermissions(arrayOf(fine, coarse), REQ_LOC)
-        }
-        if (System.currentTimeMillis() - cockpitLocatedAt > 60_000) { cockpitLocatedAt = System.currentTimeMillis(); locate { } }
-    }
-
-    /** 1秒ごと：時計・曲の進み具合・次の予定（1分ごと）・暗くする待機 */
-    private fun tickCockpit(s: Stats) {
-        cockpit.stats = s
-        if (cockpitTick++ % 60 == 0) thread {
-            val now = System.currentTimeMillis()
-            val e = events(0, 2).firstOrNull { !it.third && it.first > now && it.first - now < 24 * 3_600_000L }
-            runOnUiThread { cockpit.event = e?.let { CockpitView.Event(it.first, it.second) } }
-        }
-        cockpit.invalidate()
-        dimCockpit(System.currentTimeMillis() - hud.lastTouchAt > hud.idleTimeoutMs && drawer.visibility != View.VISIBLE)
-    }
-
-    private fun dimCockpit(dim: Boolean) {
-        if (dim == cockpitDim) return
-        cockpitDim = dim
-        val a = if (dim) 0.4f else 1f
-        cockpit.animate().alpha(a).setDuration(if (dim) 1500 else 150).start()
-        moduleFrame.animate().alpha(a).setDuration(if (dim) 1500 else 150).start()
-    }
-
-    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN && cockpitOn()) { hud.wake(); applyKeepScreen(); dimCockpit(false) }
-        return super.dispatchTouchEvent(ev)
-    }
-
-    override fun onCockpitWidgetRect(r: android.graphics.RectF) {
-        if (!cockpitOn()) return
-        slotRects["module"] = android.graphics.RectF(r); placeWidget("module")
-    }
-
-    override fun onCockpit(action: String) {
-        when (action) {
-            "talk" -> { SoundFx.play(SoundFx.Fx.LISTEN); startAssistant() }
-            "settings" -> onCoreLongPress()
-            "apps" -> { SoundFx.play(SoundFx.Fx.OPEN); openDrawer() }
-            "map" -> onDriveAction("nav")
-            "event" -> safeStart(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("content://com.android.calendar/time/${System.currentTimeMillis()}")))
-            "widget" -> onModuleEdit()
-            "music" -> onDriveAction("music")
-            "prev", "toggle", "next" -> onMediaAction(action)
-            "home", "office" -> goTo(action)
-            "homeEdit" -> askPlace("home", go = false)
-            "officeEdit" -> askPlace("office", go = false)
-        }
-    }
-
-    /** 行き先の住所は端末の中にだけ保存する */
-    private fun goTo(key: String) {
-        val addr = prefs.getString("place:$key", "") ?: ""
-        if (addr.isEmpty()) { askPlace(key, go = true); return }
-        val nav = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + android.net.Uri.encode(addr))).setPackage("com.google.android.apps.maps")
-        try { startActivity(nav) } catch (e: Exception) { safeStart(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(addr)))) }
-    }
-
-    private fun askPlace(key: String, go: Boolean) {
-        val et = EditText(this).apply { setText(prefs.getString("place:$key", "")); setSingleLine() }
-        AlertDialog.Builder(this).setTitle(if (key == "home") "自宅の住所" else "会社の住所").setView(et)
-            .setPositiveButton("保存") { _, _ ->
-                val v = et.text.toString().trim()
-                prefs.edit().putString("place:$key", v).apply()
-                if (go && v.isNotEmpty()) goTo(key)
-            }
-            .setNegativeButton("キャンセル", null).show()
-    }
-
     // ---------- screen / effects ----------
     override fun onPanelsAlpha(a: Float) {
-        if (cockpitOn()) return
         moduleFrame.alpha = a
         moduleFrame.visibility = if (a < 0.05f) View.INVISIBLE else View.VISIBLE
     }
@@ -1399,7 +1299,7 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
         if ((!faceOn && !g) || scan.isShowing || !resumed) { face?.stop(); return }
         if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         val f = face ?: FaceWatcher(this, camOwner) { present -> if (prefs.getBoolean("faceOn", true)) onFace(present) }.also { face = it }
-        f.onSwipe = { dir -> hud.gestureHit(); if (!assistant.isShowing && !alert.isShowing && !drive.isShowing) { closeDrawer(); if (cockpitOn()) hud.wake() else hud.airSwipe(dir) } }
+        f.onSwipe = { dir -> hud.gestureHit(); if (!assistant.isShowing && !alert.isShowing && !drive.isShowing) { closeDrawer(); hud.airSwipe(dir) } }
         f.onStatus = { st, motion ->
             hud.gestureState = when { st == -1 -> -1; st == 0 -> 0; f.gestures -> 2; else -> 1 }
             hud.gestureMotion = motion
@@ -1678,13 +1578,8 @@ class MainActivity : Activity(), HudView.Listener, AlertOverlay.Listener, Assist
                 "顔認識：${if (prefs.getBoolean("faceOn", true)) "ON" else "OFF"}", "${aiName()}が覚えていること", "スキャンモード",
                 "手のジェスチャー：${arrayOf("充電中・ワークショップ時", "常に", "OFF")[prefs.getInt("gestureMode", 0)]}", "外部ディスプレイ表示：${if (prefs.getBoolean("extOn", true)) "ON" else "OFF"}", "パネルの並びを元に戻す", "通知の演出をテスト", "¥ PAY の決済アプリ", "よく使うアプリをスマホ全体の使用時間で判定",
                 "PiP互換モード：${if (pipSafe()) "ON" else "OFF"}", "音楽リングを実際の音に連動：${if (prefs.getBoolean("realSpectrum", false)) "ON" else "OFF"}",
-                "タスク（追加・同期・合言葉）", "ジャービスのデザイン：${HudView.CORE_STYLES[prefs.getInt("coreStyle", 0).coerceIn(0, HudView.CORE_STYLES.size - 1)]}",
-                "ホームのデザイン：${if (cockpitOn()) "コックピット" else "HUD"}")) { _, w ->
+                "タスク（追加・同期・合言葉）", "ジャービスのデザイン：${HudView.CORE_STYLES[prefs.getInt("coreStyle", 0).coerceIn(0, HudView.CORE_STYLES.size - 1)]}")) { _, w ->
                 when (w) {
-                    28 -> AlertDialog.Builder(this).setTitle("ホームのデザイン")
-                        .setSingleChoiceItems(arrayOf("HUD", "コックピット"), if (cockpitOn()) 1 else 0) { d, which ->
-                            d.dismiss(); setCockpit(which == 1)
-                        }.show()
                     27 -> AlertDialog.Builder(this).setTitle("ジャービスのデザイン")
                         .setSingleChoiceItems(HudView.CORE_STYLES, prefs.getInt("coreStyle", 0)) { d, which ->
                             prefs.edit().putInt("coreStyle", which).apply(); hud.coreStyle = which
@@ -2496,18 +2391,18 @@ ${memories().ifEmpty { listOf("（まだなし）") }.joinToString("\n") { "・$
     private fun pushMedia() {
         val c = controller
         val md = c?.metadata
-        if (c == null || md == null) { hud.media = null; drive.media = null; cockpit.media = null; return }
+        if (c == null || md == null) { hud.media = null; drive.media = null; return }
         val st = c.playbackState
         val title = md.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) ?: md.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: ""
         val artist = md.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST) ?: md.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM) ?: ""
         val art = md.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART)
             ?: md.getBitmap(android.media.MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-        if (title.isEmpty() && artist.isEmpty()) { hud.media = null; drive.media = null; cockpit.media = null; return }
+        if (title.isEmpty() && artist.isEmpty()) { hud.media = null; drive.media = null; return }
         hud.media = MediaInfo(title, artist, art,
             st?.state == android.media.session.PlaybackState.STATE_PLAYING,
             md.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION),
             st?.position ?: 0L, st?.lastPositionUpdateTime ?: android.os.SystemClock.elapsedRealtime(), st?.playbackSpeed ?: 1f)
-        drive.media = hud.media; cockpit.media = hud.media
+        drive.media = hud.media
     }
 
     override fun onMediaAction(action: String) {
@@ -2860,7 +2755,6 @@ ${memories().ifEmpty { listOf("（まだなし）") }.joinToString("\n") { "・$
             syncExternal()
             if (tick % 5 == 0 && resumed && !scan.isShowing && face?.let { it.running && it.gestures != gesturesWanted() } == true) startFace()
             drive.stats = s
-            if (cockpitOn()) tickCockpit(s)
             hud.lowPower = !s.charging
             updateTalkHint()
             hud.notifLink = notifAccessEnabled() && NotifService.instance != null
@@ -2900,7 +2794,6 @@ ${memories().ifEmpty { listOf("（まだなし）") }.joinToString("\n") { "・$
                 if (loc != null) {
                     lat = loc.latitude; lon = loc.longitude
                     hud.geoLat = lat; hud.geoLon = lon
-                    cockpit.lat = lat; cockpit.lon = lon; cockpit.located = true; cockpit.invalidate()
                     thread {
                         try {
                             @Suppress("DEPRECATION")
