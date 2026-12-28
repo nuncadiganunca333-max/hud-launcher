@@ -177,7 +177,7 @@ class MainActivity : Activity() {
             for (user in launcher.profiles) for (a in try { launcher.getActivityList(null, user) } catch (_: Exception) { emptyList() }) {
                 if (a.componentName.packageName == packageName) continue
                 val label = a.label.toString()
-                val icon = try { Icons.make(a.componentName.packageName, a.getIcon(0), px) } catch (_: Exception) { continue }
+                val icon = try { Icons.make(a.componentName.packageName, a.getIcon(0), px) } catch (_: Exception) { Icons.make(a.componentName.packageName, null, px) }
                 out += App(label, a.componentName, user, AppText.categoryOf(label, a.componentName.packageName, a.applicationInfo.category), icon)
             }
             out.sortBy { AppText.norm(it.label) }
@@ -190,7 +190,9 @@ class MainActivity : Activity() {
         if (saved != null) return saved.mapNotNull { k -> apps.firstOrNull { it.key == k } }
         val want = listOf(listOf("com.google.android.gm"), listOf("com.google.android.calendar", "com.samsung.android.calendar"),
             listOf("com.Slack"), listOf("com.anthropic.claude"), listOf("com.google.android.apps.maps"),
-            listOf("com.samsung.android.dialer", "com.google.android.dialer"), listOf("jp.naver.line.android"), listOf("com.sec.android.app.camera"))
+            listOf("com.samsung.android.dialer", "com.google.android.dialer"), listOf("jp.naver.line.android"), listOf("com.sec.android.app.camera"),
+            listOf("com.sec.android.gallery3d", "com.google.android.apps.photos"), listOf("com.android.chrome", "com.sec.android.app.sbrowser"),
+            listOf("jp.ne.paypay.android.app"), listOf("com.android.settings"))
         val hit = want.mapNotNull { l -> l.firstNotNullOfOrNull { p -> apps.firstOrNull { it.comp.packageName == p } } }
         return (hit + apps.filter { it !in hit }).take(8)
     }
@@ -225,8 +227,8 @@ class MainActivity : Activity() {
     /** 縦の余りは時計と車のまわりに振り分ける。戻り値はデザイン上の単位 */
     private fun hu() = root.height / u
     private fun botU() = maxOf(hu() - bottom / u - 10f, 0f)
-    private fun slotY() = if (wide) hu() / 2 + 224f else botU() - 392f
-    private fun carY() = if (wide) hu() / 2 + 61f else slotY() - 146f
+    private fun slotY() = if (wide) hu() / 2 + 212f else botU() - 412f
+    private fun carY() = if (wide) hu() / 2 + 61f else slotY() - 144f
 
     private fun scenePlace(): ScenePlace {
         val cx = if (wide) 220f else root.width / u / 2
@@ -248,7 +250,7 @@ class MainActivity : Activity() {
         clock()
         val sw = if (wide) 336f else 344f
         val left = if (wide) 220f - sw / 2 else (w / u - sw) / 2
-        ui.addView(slot, box(left, slotY(), sw, 108f))
+        ui.addView(slot, box(left, slotY(), sw, 130f))
         restoreWidget()
         slot.animate().cancel(); slot.alpha = 1f; slot.visibility = View.VISIBLE
         if (wide) {

@@ -18,7 +18,7 @@ col+=vec3(.9,.06,.04)*gl0*exp(-pow(length((vp.xy-vec2(3.1,0.))/vec2(.9,1.1)),2.)
 col+=vec3(.35,.6,1.)*gl0*exp(-pow(length((vp.xy-vec2(-3.4,0.))/vec2(1.1,1.2)),2.))*.32;
 gl_FragColor=vec4(col*a,a*.80);return;}
 vec3 n=normalize(vn);
-if(vm<.5){for(int i=0;i<2;i++){vec2 w=vec2(i==0?-1.5:1.5,.43);if(length(vp.xz-w)<.5&&abs(vp.y)>.5)discard;}}
+if(vm<.5){for(int i=0;i<2;i++){vec2 w=vec2(i==0?-1.5:1.5,.43);if(length(vp.xz-w)<.52){if(abs(vp.y)>.5&&length(vp.xz-w)<.5)discard;if(abs(vp.y)<=.5){gl_FragColor=vec4(.003,.004,.006,1.);return;}}}}
 float nv=dot(n,v);vec3 col;
 if(vm>1.5&&vm<2.5){col=vec3(.008,.010,.013)+.03*env(reflect(-v,n));}
 else if(vm>2.5){vec2 w=vec2(vp.x<0.?-1.5:1.5,.43);vec2 d=vp.xz-w;float r=length(d),a=atan(d.y,d.x)+S*2.2;

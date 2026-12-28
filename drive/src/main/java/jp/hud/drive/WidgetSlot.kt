@@ -43,7 +43,7 @@ class WidgetSlot(context: Context) : FrameLayout(context) {
         val v = host ?: return
         if (width == 0 || height == 0) return
         val d = resources.displayMetrics.density
-        val want = maxOf(height.toFloat(), (v.appWidgetInfo?.minHeight ?: 0).toFloat(), 130 * d)
+        val want = maxOf(height.toFloat(), (v.appWidgetInfo?.minHeight ?: 0).toFloat(), 162 * d)
         val s = (height / want).coerceAtMost(1f)
         val w = width / s; val h = height / s
         v.layoutParams = LayoutParams(w.toInt(), h.toInt())

@@ -90,7 +90,7 @@ private class Scene(private val ctx: Context) : GLSurfaceView.Renderer {
     private var w = 1; private var h = 1
     private var last = 0L
     private var t = 0f; private var run = 0f; private var speed = 1f
-    private var base = 0.5f; private var amp = 0.4f; private var open = 0f; private var lamp = 1f; private var away = 0f
+    private var base = 0.62f; private var amp = 0.26f; private var open = 0f; private var lamp = 1f; private var away = 0f
 
     private class Prog(val id: Int) {
         private val u = HashMap<String, Int>()
@@ -158,15 +158,15 @@ private class Scene(private val ctx: Context) : GLSurfaceView.Renderer {
         val dt = if (last == 0L) 0.016f else min(0.05f, (now - last) / 1000f)
         last = now
         if (still) {
-            base = if (trunk) -0.85f else 0.5f; open = if (trunk) 1f else 0f; away = if (drawer) 1f else 0f
+            base = if (trunk) -0.85f else 0.62f; open = if (trunk) 1f else 0f; away = if (drawer) 1f else 0f
             t = 1f; run = 2f; lamp = 1f; return
         }
         t += dt
         speed = ease(speed, if (now < surgeUntil) 8f else 1f, dt * 4)
         run += dt * speed
         if (run > 3000f) run = 0f
-        base = ease(base, if (trunk) -0.85f else 0.5f, dt * 3)
-        amp = ease(amp, if (trunk) 0.15f else 0.4f, dt * 3)
+        base = ease(base, if (trunk) -0.85f else 0.62f, dt * 3)
+        amp = ease(amp, if (trunk) 0.15f else 0.26f, dt * 3)
         open = ease(open, if (trunk) 1f else 0f, dt * 5)
         away = ease(away, if (drawer) 1f else 0f, dt * 6)
         val b = now - blinkAt

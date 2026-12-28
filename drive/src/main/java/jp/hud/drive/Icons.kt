@@ -72,14 +72,7 @@ object Icons {
                 val over = (size * 0.14f).toInt()
                 d.setBounds(-over, -over, size + over, size + over); d.draw(a)
             }
-            icon != null -> {
-                val m = (size * 0.2f).toInt()
-                val raw = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-                icon.setBounds(m, m, size - m, size - m); icon.draw(Canvas(raw))
-                val cool = ColorMatrix().apply { setSaturation(0.25f) }
-                cool.postConcat(ColorMatrix(floatArrayOf(.86f, 0f, 0f, 0f, 0f, 0f, .92f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
-                a.drawBitmap(raw, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = ColorMatrixColorFilter(cool) })
-            }
+            icon != null -> flat(icon, size, a)
         }
         // 光のにじみ
         val off = IntArray(2)
@@ -89,4 +82,38 @@ object Icons {
         c.drawBitmap(art, 0f, 0f, null)
         return out
     }
+
+    /** 単色版のないアイコン。背景の箱を外し、絵柄だけを明るさの差で残す */
+    private fun flat(icon: Drawable, size: Int, to: Canvas) {
+        val raw = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val fore = (icon as? AdaptiveIconDrawable)?.foreground
+        if (fore != null) {
+            val over = (size * 0.14f).toInt()
+            val old = fore.copyBounds()
+            fore.setBounds(-over, -over, size + over, size + over); fore.draw(Canvas(raw)); fore.bounds = old
+            val px = IntArray(size * size); raw.getPixels(px, 0, size, 0, 0, size, size)
+            var solid = 0; var lo = 255; var hi = 0
+            for (p in px) if (p ushr 24 > 128) { solid++; val l = lum(p); if (l < lo) lo = l; if (l > hi) hi = l }
+            if (solid > px.size * 0.03f && solid < px.size * 0.4f) {
+                // いちばん明るい所を白、暗い所は薄くして線の仲間に見せる
+                val span = maxOf(hi - lo, 1)
+                for (n in px.indices) {
+                    val al = px[n] ushr 24
+                    val k = if (hi - lo < 40) 1f else 0.35f + 0.65f * ((lum(px[n]) - lo).coerceIn(0, span) / span.toFloat())
+                    px[n] = ((al * k).toInt() shl 24) or (INK and 0xFFFFFF)
+                }
+                raw.setPixels(px, 0, size, 0, 0, size, size)
+                to.drawBitmap(raw, 0f, 0f, null)
+                return
+            }
+        }
+        raw.eraseColor(0)
+        val m = (size * 0.2f).toInt()
+        icon.setBounds(m, m, size - m, size - m); icon.draw(Canvas(raw))
+        val cool = ColorMatrix().apply { setSaturation(0f) }
+        cool.postConcat(ColorMatrix(floatArrayOf(.80f, 0f, 0f, 0f, 0f, 0f, .89f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
+        to.drawBitmap(raw, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = ColorMatrixColorFilter(cool) })
+    }
+
+    private fun lum(p: Int) = ((p shr 16 and 255) * 54 + (p shr 8 and 255) * 183 + (p and 255) * 19) shr 8
 }
