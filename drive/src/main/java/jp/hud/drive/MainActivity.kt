@@ -80,16 +80,16 @@ class MainActivity : Activity() {
 
     /** 何もない所の操作（上へなぞる・車に触れる・長押し）をまとめて受ける */
     private inner class Root : FrameLayout(this@MainActivity) {
-        private var x0 = 0f; private var y0 = 0f
+        private var x0 = 0f; private var y0 = 0f; private var swiped = false
         private val g = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent) = true
             override fun onSingleTapUp(e: MotionEvent): Boolean {
                 val p = scenePlace()
-                android.util.Log.i("NewHome", "tap ${e.x},${e.y} car ${p.cx},${p.cy} u=$u root=${root.width}x${root.height} opened=$opened")
-                if (!opened && abs(e.x - p.cx) < 170 * u && abs(e.y - p.cy) < 110 * u) { scene.trunk = !scene.trunk; tick(this@Root) }
+                if (!opened && !swiped && abs(e.x - p.cx) < 170 * u && abs(e.y - p.cy) < 110 * u) { scene.trunk = !scene.trunk; tick(this@Root) }
                 return true
             }
             override fun onLongPress(e: MotionEvent) {
+                if (swiped) return
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 start(Intent(Settings.ACTION_HOME_SETTINGS))
             }
@@ -102,18 +102,17 @@ class MainActivity : Activity() {
 
         override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
             scene.wake()
-            if (ev.actionMasked != MotionEvent.ACTION_MOVE) android.util.Log.i("NewHome", "touch ${ev.actionMasked} ${ev.x},${ev.y}")
             return super.dispatchTouchEvent(ev)
         }
 
         override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
             when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { x0 = ev.x; y0 = ev.y }
-                MotionEvent.ACTION_MOVE -> if (!wide) {
+                MotionEvent.ACTION_DOWN -> { x0 = ev.x; y0 = ev.y; swiped = false }
+                MotionEvent.ACTION_MOVE -> if (!wide && !swiped) {
                     val dy = ev.y - y0; val far = 36 * resources.displayMetrics.density
                     if (abs(dy) > far && abs(dy) > abs(ev.x - x0) * 1.5f) {
-                        if (!opened && dy < 0) { toggle(true); return true }
-                        if (opened && dy > 0 && list?.canScrollVertically(-1) != true) { toggle(false); return true }
+                        if (!opened && dy < 0) { swiped = true; toggle(true); return true }
+                        if (opened && dy > 0 && list?.canScrollVertically(-1) != true) { swiped = true; toggle(false); return true }
                     }
                 }
             }

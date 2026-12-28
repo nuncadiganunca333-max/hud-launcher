@@ -13,6 +13,8 @@ adb shell input tap 540 1020; sleep 5; sleep 5; snap 2-trunk
 adb shell input tap 540 1020; sleep 2
 adb shell input swipe 540 1500 540 700 250; sleep 8; snap 3-list
 adb shell input keyevent 4; sleep 8; snap 4-back
+adb shell input swipe 540 1500 540 700 250; sleep 6
+adb shell input swipe 540 460 540 1100 250; sleep 8; snap 4b-swipe-down
 adb shell wm size 1968x2184; sleep 6; snap 5-open-portrait
 adb shell wm size 2184x1968; sleep 6; snap 6-open
 adb shell input tap 480 1000; sleep 6; snap 7-open-trunk
