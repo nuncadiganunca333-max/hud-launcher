@@ -46,8 +46,8 @@ object Icons {
         "com.sec.android.daemonapp" to "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19",
     )
 
-    private const val INK = 0xFFF2F6FA.toInt()
-    private const val GLOW = 0xBF6EB4FF.toInt()
+    private const val INK = 0xFFE4E5E8.toInt()
+    private const val GLOW = 0x24FFFFFF.toInt()
 
     /** size は光のにじみを含む正方形の一辺 */
     fun make(pkg: String, icon: Drawable?, size: Int): Bitmap {
@@ -63,7 +63,7 @@ object Icons {
                 val path = PathParser.createPathFromPathData(line)
                 a.translate((size - s) / 2, (size - s) / 2); a.scale(s / 24f, s / 24f)
                 a.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.STROKE; strokeWidth = 1.2f; color = INK
+                    style = Paint.Style.STROKE; strokeWidth = 1.45f; color = INK
                     strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
                 })
             }
@@ -99,7 +99,8 @@ object Icons {
                 val span = maxOf(hi - lo, 1)
                 for (n in px.indices) {
                     val al = px[n] ushr 24
-                    val k = if (hi - lo < 40) 1f else 0.35f + 0.65f * ((lum(px[n]) - lo).coerceIn(0, span) / span.toFloat())
+                    val v = (lum(px[n]) - lo).coerceIn(0, span) / span.toFloat()
+                    val k = (if (hi - lo < 40) 1f else 0.3f + 0.7f * v) * (al / 255f) * (if (al < 128 && v < 0.3f) 0f else 1f)
                     px[n] = ((al * k).toInt() shl 24) or (INK and 0xFFFFFF)
                 }
                 raw.setPixels(px, 0, size, 0, 0, size, size)

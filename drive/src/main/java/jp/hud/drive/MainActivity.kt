@@ -232,7 +232,7 @@ class MainActivity : Activity() {
 
     private fun scenePlace(): ScenePlace {
         val cx = if (wide) 220f else root.width / u / 2
-        return ScenePlace(cx * u, carY() * u, (carY() - if (wide) 80f else 42f) * u, (if (wide) 600f else 545f) * u, u,
+        return ScenePlace(cx * u, carY() * u, (carY() - 10f) * u, (if (wide) 690f else 610f) * u, u,
             if (wide) 440f * u else root.width * 100f)
     }
 
@@ -285,17 +285,17 @@ class MainActivity : Activity() {
         ui.addView(text("H:mm", thin, s, Color.WHITE).apply {
             letterSpacing = -0.03f; setOnClickListener { start(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)) }
         }, box(full / 2 - 130f, y - s * 0.2f, 260f, s * 1.5f))
-        ui.addView(text("M月d日 EEEE", plain, if (wide) 16f else 15f, 0xFFC3CED9.toInt()), box(full / 2 - 130f, y + s * 1.06f + 4f, 260f, 26f))
+        ui.addView(text("M月d日 EEEE", plain, if (wide) 16f else 15f, 0xFFA6A8AD.toInt()), box(full / 2 - 130f, y + s * 1.06f + 4f, 260f, 26f))
     }
 
     private fun cell(a: App, size: Float, h: Float, hold: () -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-        background = RippleDrawable(ColorStateList.valueOf(0x336EB4FF), null, null)
+        background = RippleDrawable(ColorStateList.valueOf(0x2EFFFFFF), null, null)
         contentDescription = a.label
         addView(ImageView(context).apply { setImageDrawable(BitmapDrawable(resources, a.icon)) }, LinearLayout.LayoutParams(px(size), px(size)))
         addView(TextView(context).apply {
             text = a.label; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_PX, 12f * u); setTextColor(0xFFF2F6FA.toInt()); includeFontPadding = false
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, 12f * u); setTextColor(0xFFE4E5E8.toInt()); includeFontPadding = false
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, LinearLayout.LayoutParams(-1, px(18f)))
         minimumHeight = px(h)
@@ -326,7 +326,7 @@ class MainActivity : Activity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         groups.forEach { (c, l) ->
             val t = TextView(this).apply {
-                text = short[c]; setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * u); setTextColor(0xFFB4C0CC.toInt())
+                text = short[c]; setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * u); setTextColor(0xFF9A9CA2.toInt())
                 gravity = Gravity.CENTER_VERTICAL; setPadding(px(14f), 0, 0, 0)
             }
             heads[c] = t
@@ -342,8 +342,8 @@ class MainActivity : Activity() {
         groups.forEach { (c, _) ->
             bar.addView(TextView(this).apply {
                 text = short[c]; gravity = Gravity.CENTER; maxLines = 1
-                setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * u); setTextColor(0xFFE4F0FF.toInt())
-                background = RippleDrawable(ColorStateList.valueOf(0x336EB4FF), null, null)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * u); setTextColor(0xFFC9CACE.toInt())
+                background = RippleDrawable(ColorStateList.valueOf(0x2EFFFFFF), null, null)
                 setOnClickListener { tick(it); heads[c]?.let { v -> sv.smoothScrollTo(0, v.top) } }
             }, LinearLayout.LayoutParams(0, -1, 1f))
         }
@@ -410,8 +410,8 @@ class MainActivity : Activity() {
         slot.addView(TextView(this).apply {
             text = "テスラのウィジェットを置く"; gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_PX, 15f * u); setTextColor(Color.WHITE)
-            background = RippleDrawable(ColorStateList.valueOf(0x446EB4FF), GradientDrawable().apply {
-                cornerRadius = 30f * u; setColor(0x80080E15.toInt()); setStroke(maxOf(1, px(1f)), 0x80BEDCFF.toInt())
+            background = RippleDrawable(ColorStateList.valueOf(0x38FFFFFF), GradientDrawable().apply {
+                cornerRadius = 30f * u; setColor(0xFF222326.toInt())
             }, null)
             setOnClickListener { tick(it); pickWidget() }
         }, FrameLayout.LayoutParams(-1, px(60f), Gravity.CENTER))

@@ -185,13 +185,13 @@ private class Scene(private val ctx: Context) : GLSurfaceView.Renderer {
         GLES20.glDisable(GLES20.GL_BLEND)
         full(back) {
             GLES20.glUniform2f(back.loc("R"), w.toFloat(), h.toFloat())
-            GLES20.glUniform3f(back.loc("G"), p.cx, p.horizon, 260f * p.unit)
+            GLES20.glUniform3f(back.loc("G"), p.cx, p.horizon, 300f * p.unit)
         }
 
         // 一覧を開くと車は奥へ走り去る
         val ang = base + amp * sin(t * 0.35f + 0.4f)
-        val dist = 8.4f + away * away * 26f
-        val ex = -sin(ang) * dist; val ey = -cos(ang) * dist; val ez = 1.25f
+        val dist = 8.8f + away * away * 26f
+        val ex = -sin(ang) * dist; val ey = -cos(ang) * dist; val ez = 2.5f
         var fx = -ex; var fy = -ey; var fz = 0.72f - ez
         var l = sqrt(fx * fx + fy * fy + fz * fz); fx /= l; fy /= l; fz /= l
         var rx = fy; var ry = -fx; l = sqrt(rx * rx + ry * ry); rx /= l; ry /= l
@@ -229,10 +229,10 @@ private class Scene(private val ctx: Context) : GLSurfaceView.Renderer {
                 lampP.f("core", core); lampP.f("big", big); lampP.f("a", alpha)
                 GLES20.glDrawArrays(GLES20.GL_POINTS, from, n)
             }
-            pass(0f, 0.62f, 0.042f * lamp * a, 0, nLamp)
-            pass(0f, 0.2f, 0.1f * lamp * a, 0, nLamp)
+            pass(0f, 0.62f, 0.014f * lamp * a, 0, nLamp)
+            pass(0f, 0.2f, 0.04f * lamp * a, 0, nLamp)
             pass(1f, 0.036f, 0.8f * lamp * a, 0, nLamp)
-            if (open > 0.02f) pass(0f, 0.9f, 0.13f * open * a, nLamp, nPoint - nLamp)
+            if (open > 0.02f) pass(0f, 0.9f, 0.04f * open * a, nLamp, nPoint - nLamp)
             GLES20.glDepthMask(true)
         }
 
@@ -242,12 +242,12 @@ private class Scene(private val ctx: Context) : GLSurfaceView.Renderer {
         GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT)
         mesh(1f, nCar, nIndex - nCar); mesh(1f, 0, nCar); lights(1f, 1f)
 
-        // 操作部分の下は暗くして文字を読みやすく
+        // 操作部分の下は背景色へなじませる
         GLES20.glDisable(GLES20.GL_DEPTH_TEST)
-        GLES20.glBlendFunc(GLES20.GL_ZERO, GLES20.GL_SRC_ALPHA)
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
         full(mask) {
             GLES20.glUniform2f(mask.loc("R"), w.toFloat(), h.toFloat())
-            GLES20.glUniform4f(mask.loc("Y"), p.cy + 100 * p.unit, p.cy + 155 * p.unit, 0f, 0f)
+            GLES20.glUniform4f(mask.loc("Y"), p.cy + 78 * p.unit, p.cy + 138 * p.unit, 0f, 0f)
             mask.f("X", p.maskX); mask.f("A", away)
         }
     }
