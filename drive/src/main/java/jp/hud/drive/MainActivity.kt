@@ -275,8 +275,8 @@ class MainActivity : Activity() {
         val s = if (wide) 88f else 76f
         ui.addView(text("H:mm", thin, s, Color.WHITE).apply {
             letterSpacing = -0.03f; setOnClickListener { start(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)) }
-        }, box(full / 2 - 130f, y, 260f, s * 1.06f))
-        ui.addView(text("M月d日 EEEE", plain, if (wide) 16f else 15f, 0xFFC3CED9.toInt()), box(full / 2 - 130f, y + s * 1.06f + 6f, 260f, 24f))
+        }, box(full / 2 - 130f, y - s * 0.2f, 260f, s * 1.5f))
+        ui.addView(text("M月d日 EEEE", plain, if (wide) 16f else 15f, 0xFFC3CED9.toInt()), box(full / 2 - 130f, y + s * 1.06f + 4f, 260f, 26f))
     }
 
     private fun cell(a: App, size: Float, h: Float, hold: () -> Unit) = LinearLayout(this).apply {
@@ -368,9 +368,17 @@ class MainActivity : Activity() {
         val d = drawer ?: return
         val hide = listOfNotNull(home, slot)
         chevron?.contentDescription = if (opened) "戻る" else "すべてのアプリ"
-        val ms = if (anim) 380L else 0L
+        if (!anim) {
+            (hide + d).forEach { it.animate().cancel() }
+            d.alpha = if (opened) 1f else 0f; d.scaleX = if (opened) 1f else 0.5f; d.scaleY = d.scaleX
+            d.visibility = if (opened) View.VISIBLE else View.INVISIBLE
+            hide.forEach { it.alpha = if (opened) 0f else 1f; it.visibility = if (opened) View.INVISIBLE else View.VISIBLE }
+            chevron?.rotation = if (opened) 180f else 0f
+            return
+        }
+        val ms = 380L
         d.visibility = View.VISIBLE; hide.forEach { it.visibility = View.VISIBLE }
-        if (anim && opened) { d.scaleX = 0.35f; d.scaleY = 0.35f; d.alpha = 0f }
+        if (opened) { d.scaleX = 0.35f; d.scaleY = 0.35f; d.alpha = 0f }
         d.animate().alpha(if (opened) 1f else 0f).scaleX(if (opened) 1f else 0.5f).scaleY(if (opened) 1f else 0.5f)
             .setDuration(ms).setInterpolator(DecelerateInterpolator(2f)).withEndAction { if (!opened) d.visibility = View.INVISIBLE }.start()
         hide.forEach { v -> v.animate().alpha(if (opened) 0f else 1f).setDuration(ms / 2).withEndAction { if (opened) v.visibility = View.INVISIBLE }.start() }
