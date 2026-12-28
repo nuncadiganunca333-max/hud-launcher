@@ -80,7 +80,7 @@ class MainActivity : Activity() {
 
     /** 何もない所の操作（上へなぞる・車に触れる・長押し）をまとめて受ける */
     private inner class Root : FrameLayout(this@MainActivity) {
-        private var x0 = 0f; private var y0 = 0f; private var swiped = false
+        private var x0 = 0f; private var y0 = 0f; private var swiped = false; private var fromTop = true
         private val g = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent) = true
             override fun onSingleTapUp(e: MotionEvent): Boolean {
@@ -105,14 +105,17 @@ class MainActivity : Activity() {
             return super.dispatchTouchEvent(ev)
         }
 
+        // 一覧が先に指を取っても、いちばん上から下へなぞれば閉じられるようにする
+        override fun requestDisallowInterceptTouchEvent(no: Boolean) = Unit
+
         override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
             when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { x0 = ev.x; y0 = ev.y; swiped = false }
+                MotionEvent.ACTION_DOWN -> { x0 = ev.x; y0 = ev.y; swiped = false; fromTop = list?.canScrollVertically(-1) != true }
                 MotionEvent.ACTION_MOVE -> if (!wide && !swiped) {
                     val dy = ev.y - y0; val far = 36 * resources.displayMetrics.density
                     if (abs(dy) > far && abs(dy) > abs(ev.x - x0) * 1.5f) {
                         if (!opened && dy < 0) { swiped = true; toggle(true); return true }
-                        if (opened && dy > 0 && list?.canScrollVertically(-1) != true) { swiped = true; toggle(false); return true }
+                        if (opened && dy > 0 && fromTop) { swiped = true; toggle(false); return true }
                     }
                 }
             }
