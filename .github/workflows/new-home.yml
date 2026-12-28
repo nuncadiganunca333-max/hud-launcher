@@ -23,14 +23,6 @@ jobs:
           gradle :drive:assembleDebug --no-daemon 2>&1 | tee build.log
       - name: Rename
         run: cp drive/build/outputs/apk/debug/drive-debug.apk New-Home.apk
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: new-home-${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
-          name: New Home trial ${{ github.run_number }}
-          prerelease: true
-          files: New-Home.apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -46,8 +38,15 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096
           script: bash drive/shots.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - name: Pack screenshots
+        run: mkdir -p shots && touch shots/log.txt && zip -qr shots.zip shots
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
         with:
-          name: shots
-          path: shots
+          tag_name: new-home-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: New Home trial ${{ github.run_number }}
+          prerelease: true
+          files: |
+            New-Home.apk
+            shots.zip
