@@ -85,6 +85,7 @@ class MainActivity : Activity() {
             override fun onDown(e: MotionEvent) = true
             override fun onSingleTapUp(e: MotionEvent): Boolean {
                 val p = scenePlace()
+                android.util.Log.i("NewHome", "tap ${e.x},${e.y} car ${p.cx},${p.cy} u=$u root=${root.width}x${root.height} opened=$opened")
                 if (!opened && abs(e.x - p.cx) < 170 * u && abs(e.y - p.cy) < 110 * u) { scene.trunk = !scene.trunk; tick(this@Root) }
                 return true
             }
@@ -99,7 +100,11 @@ class MainActivity : Activity() {
             if (w != ow || h != oh) post { build() }
         }
 
-        override fun dispatchTouchEvent(ev: MotionEvent): Boolean { scene.wake(); return super.dispatchTouchEvent(ev) }
+        override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+            scene.wake()
+            if (ev.actionMasked != MotionEvent.ACTION_MOVE) android.util.Log.i("NewHome", "touch ${ev.actionMasked} ${ev.x},${ev.y}")
+            return super.dispatchTouchEvent(ev)
+        }
 
         override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
             when (ev.actionMasked) {
