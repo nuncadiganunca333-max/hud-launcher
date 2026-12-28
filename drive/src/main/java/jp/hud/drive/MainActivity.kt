@@ -243,6 +243,7 @@ class MainActivity : Activity() {
         val left = if (wide) 220f - sw / 2 else (w / u - sw) / 2
         ui.addView(slot, box(left, slotY(), sw, 108f))
         restoreWidget()
+        slot.animate().cancel(); slot.alpha = 1f; slot.visibility = View.VISIBLE
         if (wide) {
             val x = 440f
             drawer = apps(368f + (w / u - 832f).coerceAtLeast(0f), hu() - top / u - bottom / u - 24f).also {
