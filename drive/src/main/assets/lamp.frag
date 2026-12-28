@@ -1,0 +1,1 @@
+precision mediump float;varying float k;uniform float a;uniform float core;void main(){float d=length(gl_PointCoord-.5)*2.;float g=core>.5?1.-smoothstep(.5,1.,d):pow(max(0.,1.-d),2.6);vec3 c=k<.5?mix(vec3(.45,.70,1.),vec3(1.),core):k<1.5?mix(vec3(1.,.05,.03),vec3(1.,.42,.36),core):vec3(.8,.9,1.);gl_FragColor=vec4(c*g*a,0.);}

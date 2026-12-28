@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "HudLauncher"
 include(":app")
+include(":drive")

@@ -1,0 +1,33 @@
+name: Build new home (trial)
+on:
+  push:
+    branches: [ new-home ]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle :drive:assembleDebug --no-daemon 2>&1 | tee build.log
+      - name: Rename
+        run: cp drive/build/outputs/apk/debug/drive-debug.apk New-Home.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: new-home-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: New Home trial ${{ github.run_number }}
+          prerelease: true
+          files: New-Home.apk
