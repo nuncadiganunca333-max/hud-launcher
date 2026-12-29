@@ -21,5 +21,5 @@ adb shell wm size 1968x2184; sleep 8; pair 7-open
 adb shell wm size reset; sleep 8; pair 8-closed
 adb shell input keyevent 26; sleep 3; adb shell input keyevent 26; sleep 2; adb shell wm dismiss-keyguard; sleep 4; pair 9-wake
 adb shell dumpsys battery unplug; adb shell cmd power set-mode 1; sleep 4; pair 10-saver; adb shell dumpsys power | grep -m2 -i "mIsPowerSaveMode\|mSettingBatterySaverEnabled" > shots/wall.txt
-adb logcat -d | grep -E "E Stone|FATAL|E AndroidRuntime" | tail -40 > shots/log.txt
+adb logcat -d | grep -E "[EI] Stone|FATAL|E AndroidRuntime" | tail -40 > shots/log.txt
 true
