@@ -95,7 +95,8 @@ class CalendarWidget : AppWidgetProvider() {
             val out = HashSet<Int>()
             try {
                 val uri = Uri.withAppendedPath(CalendarContract.Instances.CONTENT_BY_DAY_URI, "$ja/$jb")
-                c.contentResolver.query(uri, arrayOf(CalendarContract.Instances.START_DAY, CalendarContract.Instances.END_DAY, CalendarContract.Instances.VISIBLE), null, null, null)?.use { q ->
+                c.contentResolver.query(uri, arrayOf(CalendarContract.Instances.START_DAY, CalendarContract.Instances.END_DAY, CalendarContract.Instances.VISIBLE),
+                    "${CalendarContract.Instances.ALL_DAY}=0 AND ${CalendarContract.Instances.SELF_ATTENDEE_STATUS}!=${CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED}", null, null)?.use { q ->
                     while (q.moveToNext()) if (q.getInt(2) == 1) for (d in maxOf(q.getLong(0), ja)..minOf(q.getLong(1), jb)) out += (d - ja + 1).toInt()
                 }
             } catch (_: Exception) { }
@@ -135,23 +136,31 @@ class CalendarWidget : AppWidgetProvider() {
 
 // ---------- 日付と時計 ----------
 class DateWidget : AppWidgetProvider() {
-    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = ids.forEach { draw(c, m, it) }
+    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) { ids.forEach { draw(c, m, it) }; Look.midnight(c) }
+    override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, o: Bundle) = draw(c, m, id)
 
     companion object {
         /** 輪は電池の残り。電池を使わないよう、約30分ごとの更新にとどめる */
         fun draw(c: Context, m: AppWidgetManager, id: Int) {
             val level = c.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
-            val s = (46 * c.resources.displayMetrics.density).toInt(); val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val g = Canvas(b)
-            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = s * 0.04f; color = Look.ink(c); strokeCap = Paint.Cap.ROUND }
-            val e = s * 0.05f
+            val s = (92 * c.resources.displayMetrics.density).toInt(); val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val g = Canvas(b)
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = s * 0.034f; color = Look.ink(c); strokeCap = Paint.Cap.ROUND }
+            val e = s * 0.04f
             p.alpha = 70; g.drawArc(e, e, s - e, s - e, 0f, 360f, false, p)
             p.alpha = 255; g.drawArc(e, e, s - e, s - e, -90f, 3.6f * level, false, p)
-            m.updateAppWidget(id, RemoteViews(c.packageName, R.layout.w_date).apply {
+            val today = LocalDate.now()
+            fun view(tall: Boolean) = RemoteViews(c.packageName, if (tall) R.layout.w_date_tall else R.layout.w_date).apply {
                 Look.panel(c, this)
                 setImageViewBitmap(R.id.ring, b); setContentDescription(R.id.ring, "電池 $level%")
-                for (t in intArrayOf(R.id.week, R.id.time, R.id.day)) setTextColor(t, Look.ink(c))
+                setTextViewText(R.id.week, today.format(DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)).uppercase())
+                setTextViewText(R.id.month, today.format(DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)).uppercase() + if (tall) "" else " ·")
+                for (t in intArrayOf(R.id.week, R.id.month, R.id.time, R.id.day)) setTextColor(t, Look.ink(c))
                 setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(c, 2, Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE))
-            })
+            }
+            @Suppress("DEPRECATION")
+            val sizes = m.getAppWidgetOptions(id).getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)?.distinct()?.take(6).orEmpty()
+            // 縦に余裕のある枠では、輪・曜日・時刻を縦に積む
+            m.updateAppWidget(id, if (sizes.isEmpty()) view(true) else RemoteViews(sizes.associateWith { view(it.height > 120 && it.width < it.height * 1.5f) }))
         }
     }
 }

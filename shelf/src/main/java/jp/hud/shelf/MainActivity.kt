@@ -80,8 +80,9 @@ class MainActivity : Activity() {
     private fun redraw() { head(); worker.execute { Look.all(applicationContext) } }
 
     private fun move(a: App) {
-        AlertDialog.Builder(this).setTitle(a.label).setSingleChoiceItems(Apps.CATS.toTypedArray(), a.cat) { dlg, i ->
-            Apps.prefs(this).edit().putInt("cat:${a.key}", i).apply(); dlg.dismiss(); load()
+        val use = Apps.CATS.indices.filter { Apps.CATS[it].isNotEmpty() }
+        AlertDialog.Builder(this).setTitle(a.label).setSingleChoiceItems(use.map { Apps.CATS[it] }.toTypedArray(), use.indexOf(a.cat)) { dlg, i ->
+            Apps.prefs(this).edit().putInt("cat:${a.key}", use[i]).apply(); dlg.dismiss(); load()
         }.show()
     }
 

@@ -19,10 +19,10 @@ class App(val label: String, val comp: ComponentName, val user: UserHandle, val 
 
 object Apps {
     const val HIDDEN = 0
-    val CATS = listOf("出さない", "仕事", "連絡", "動画", "お金", "買い物", "移動", "写真", "学び", "ゲーム", "道具")
+    val CATS = listOf("出さない", "仕事", "連絡", "遊び", "お金", "買い物", "移動", "写真", "学び", "", "道具")
 
     private val RULES = listOf(
-        10 to listOf("softbank", "weather", "tenki", "ウェザー", "天気", "translate", "clockpackage", "deskclock", "com.android.vending", "samsungapps", "com.android.settings"),
+        10 to listOf("android.chrome", "sbrowser", "softbank", "weather", "tenki", "ウェザー", "天気", "translate", "clockpackage", "deskclock", "com.android.vending", "samsungapps", "com.android.settings"),
         2 to listOf("naver.line.android", "messag", "dialer", "contacts", "telnavi", "電話帳", "twitter", "instagram", "facebook", "discord", "whatsapp", "telegram", "barcelona", "linkedin"),
         8 to listOf("duolingo", "fitcloud", "自主練", "shealth", "study", "learn", "fitness", "health"),
         3 to listOf("youtube", "netflix", "spotify", "music", "tver", "abema", "disney", "primevideo", "amazon.avod", "reelshort", "netshort", "radiko", "podcast", "audible", "kindle", "dazn", "hulu", "unext", "tiktok", "musically", "video"),
@@ -34,7 +34,7 @@ object Apps {
     )
 
     private fun guess(label: String, pkg: String, sys: Int): Int {
-        if (sys == ApplicationInfo.CATEGORY_GAME) return 9
+        if (sys == ApplicationInfo.CATEGORY_GAME) return 3
         if (label.equals("note", true)) return 3
         val s = pkg.lowercase() + " " + label.lowercase()
         for ((c, words) in RULES) if (words.any { s.contains(it) }) return c
@@ -57,7 +57,7 @@ object Apps {
             if (a.componentName.packageName == c.packageName) continue
             val serial = um.getSerialNumberForUser(u); val label = a.label.toString()
             val app = App(label, a.componentName, u, serial, 0, a)
-            out += App(label, a.componentName, u, serial, own.getInt("cat:${app.key}", guess(label, a.componentName.packageName, a.applicationInfo.category)), a)
+            out += App(label, a.componentName, u, serial, own.getInt("cat:${app.key}", guess(label, a.componentName.packageName, a.applicationInfo.category)).let { if (it == 9) 3 else it }, a)
         }
         val order = java.text.Collator.getInstance(java.util.Locale.JAPAN)
         return out.sortedWith { x, y -> order.compare(x.label, y.label) }

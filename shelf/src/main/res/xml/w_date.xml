@@ -1,5 +1,5 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="160dp" android:minHeight="56dp" android:minResizeWidth="110dp" android:minResizeHeight="40dp"
-    android:targetCellWidth="3" android:targetCellHeight="1" android:maxResizeWidth="1000dp" android:maxResizeHeight="1000dp"
+    android:minWidth="100dp" android:minHeight="150dp" android:minResizeWidth="80dp" android:minResizeHeight="40dp"
+    android:targetCellWidth="2" android:targetCellHeight="3" android:maxResizeWidth="1000dp" android:maxResizeHeight="1000dp"
     android:resizeMode="horizontal|vertical" android:updatePeriodMillis="1800000" android:initialLayout="@layout/w_date"
-    android:previewLayout="@layout/w_date" android:widgetCategory="home_screen" />
+    android:previewLayout="@layout/w_date_tall" android:widgetCategory="home_screen" />
