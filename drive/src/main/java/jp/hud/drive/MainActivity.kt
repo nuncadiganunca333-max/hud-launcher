@@ -254,6 +254,7 @@ class MainActivity : Activity() {
         wide = w / resources.displayMetrics.density >= 600 && w > h * 0.8f
         u = if (wide) min(w / 832f, h / 750f) else min(w / 400f, h / 860f)
         if (wide != was) { opened = false; scene.drawer = false }
+        val adjusting = editor != null
         endEdit()
         scene.visibility = if (car == null) View.VISIBLE else View.GONE
         scene.place(scenePlace())
@@ -290,6 +291,7 @@ class MainActivity : Activity() {
             settle(false)
         }
         if (keep > 0) list?.post { list?.scrollTo(0, keep) }
+        if (adjusting) edit()
     }
 
     private fun clock() {
