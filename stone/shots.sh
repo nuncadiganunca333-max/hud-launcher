@@ -13,9 +13,13 @@ adb shell am start -W -n $P/.MainActivity; sleep 5; snap 1-app
 tap 壁紙に設定; sleep 5; snap 2-preview
 tap "Set wallpaper|SET WALLPAPER|Apply|壁紙に設定"; snap 3-choose
 tap "Home screen|HOME SCREEN|Home and lock screens|Set|ホーム画面"; sleep 4; adb shell input keyevent 3; sleep 6; snap 4-home
-sleep 6; snap 5-home-later
-adb shell am start -W -n $P/.MainActivity; sleep 3; tap 背景; adb shell input keyevent 3; sleep 5; snap 6-white
-adb shell wm size 1968x2184; sleep 8; snap 7-open
-adb shell dumpsys wallpaper | grep -m3 mWallpaperComponent > shots/wall.txt
-adb logcat -d | grep -E "Stone|FATAL|E AndroidRuntime" | tail -40 > shots/log.txt
+# 同じ画面を間をあけて撮り、動いているかを見る
+pair() { snap $1-a; sleep 3; snap $1-b; }
+pair 5-home
+adb shell am start -W -n $P/.MainActivity; sleep 3; adb shell input keyevent 3; sleep 4; pair 6-return
+adb shell wm size 1968x2184; sleep 8; pair 7-open
+adb shell wm size reset; sleep 8; pair 8-closed
+adb shell input keyevent 26; sleep 3; adb shell input keyevent 26; sleep 2; adb shell wm dismiss-keyguard; sleep 4; pair 9-wake
+adb shell dumpsys battery unplug; adb shell cmd power set-mode 1; sleep 4; pair 10-saver; adb shell dumpsys power | grep -m2 -i "mIsPowerSaveMode\|mSettingBatterySaverEnabled" > shots/wall.txt
+adb logcat -d | grep -E "E Stone|FATAL|E AndroidRuntime" | tail -40 > shots/log.txt
 true

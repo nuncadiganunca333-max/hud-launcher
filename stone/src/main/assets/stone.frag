@@ -19,20 +19,20 @@ void main(){
   vec2 q=(p-F.yz)/F.x;
   // 翼は肩を軸にわずかに羽ばたき、衣のすそは風を受けて揺れる
   float w=smoothstep(560.,1000.,q.x)*(1.-smoothstep(520.,760.,q.y));
-  float a=w*(.017*sin(T*.55)+.006*sin(T*1.27+q.x*.006));
+  float a=w*(.034*sin(T*.9)+.010*sin(T*2.0+q.x*.006));
   vec2 c=vec2(575.,235.);vec2 e=q-c;q=c+vec2(e.x-a*e.y,e.y+a*e.x);
   float s=smoothstep(560.,1250.,q.y);
-  q+=s*vec2(2.6*sin(q.y*.011-T*.8+q.x*.006)+1.3*sin(q.y*.027-T*1.3),1.2*sin(q.x*.017+T*.7));
+  q+=s*vec2(5.0*sin(q.y*.011-T*1.3+q.x*.006)+2.0*sin(q.y*.027-T*2.1),2.0*sin(q.x*.017+T*1.2));
   // 奥行きに合わせてずらす
-  float h=.6;for(int i=0;i<5;i++)h=mix(h,at(q-V*(h-.55)*62.).g,.7);
-  q-=V*(h-.55)*62.;
+  float h=.6;for(int i=0;i<5;i++)h=mix(h,at(q-V*(h-.55)*74.).g,.7);
+  q-=V*(h-.55)*74.;
   vec3 t=at(q);float m=t.b;
   if(q.x>999.||q.y>1311.)m*=0.;
   // 面の向き：大きな丸みは奥行きから、細かなひだは明暗から
   vec2 g=vec2(at(q+vec2(7.,0.)).g-at(q-vec2(7.,0.)).g,at(q+vec2(0.,7.)).g-at(q-vec2(0.,7.)).g)*9.;
   vec2 k=vec2(at(q+vec2(1.6,0.)).r-at(q-vec2(1.6,0.)).r,at(q+vec2(0.,1.6)).r-at(q-vec2(0.,1.6)).r)*1.5;
   vec3 n=normalize(vec3(-g-k,1.));
-  float o=T*.24;
+  float o=T*.42;
   vec3 L=normalize(vec3(cos(o)*1.15+V.x*.8,-.42+.45*sin(o*.7)+V.y*.6,.62));
   vec2 spot=vec2(430.+430.*cos(o),560.+380.*sin(o*.7))+V*160.;
   float fall=exp(-pow(length((q-spot)*vec2(1.,.8))/470.,2.));
@@ -41,17 +41,17 @@ void main(){
   float dk=lum*(.10+1.75*pow(d,1.6)*(.22+1.15*fall))+sp*fall*(.06+.40*t.r);
   float lt=pow(t.r,1.12)*(.50+.42*d+.16*fall);
   // 背景：像の後ろにまわる光と、流れる霧
-  vec2 b=p/R.x;float mist=fbm(b*vec2(1.7,2.6)+vec2(T*.018,-T*.012)+fbm(b*3.+T*.02));
+  vec2 b=p/R.x;float mist=fbm(b*vec2(1.7,2.6)+vec2(T*.06,-T*.04)+fbm(b*3.+T*.05));
   vec2 bs=(p-F.yz)/F.x-(spot*vec2(.6,.9)+vec2(250.,0.));
   float halo=exp(-dot(bs,bs)/(620.*620.));
   float bk=.022+.17*halo*(.35+1.05*mist)+.030*mist*smoothstep(.35,1.,p.y/R.y);
   float bw=.905-.05*(1.-halo)*mist;
   float col=mix(mix(bk,dk,m),mix(bw,min(lt,1.),m),W);
   // 手前の霧と、光に浮かぶ細かな塵
-  float fr=fbm(b*vec2(1.3,2.)+vec2(-T*.03,T*.008))*smoothstep(.62,1.05,p.y/R.y);
+  float fr=fbm(b*vec2(1.3,2.)+vec2(-T*.09,T*.02))*smoothstep(.62,1.05,p.y/R.y);
   col=mix(col,mix(.075,.90,W),fr*mix(.55,.35,W));
   float u=R.x/1080.;vec2 z=p/u;if(R.x>1500.)z=p/(u*.62);
-  float du=dust(z+V*70.,150.,3.4,7.)+dust(z*1.0+V*130.+400.,260.,5.5,12.)*.8+dust(z+V*30.+90.,90.,1.7,4.)*.7;
+  float du=dust(z+V*70.,150.,3.8,26.)+dust(z*1.0+V*130.+400.,260.,6.2,44.)*.8+dust(z+V*30.+90.,90.,1.9,14.)*.7;
   col+=du*mix(.42,-.16,W)*(.25+halo+.6*fall);
   col=mix(1.-exp(-max(col,0.)*1.5),clamp(col,0.,1.),W);
   col+=(hash(gl_FragCoord.xy+fract(T))-.5)/90.;

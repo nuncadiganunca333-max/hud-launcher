@@ -56,10 +56,13 @@ class StoneWallpaper : WallpaperService() {
                 if (bx.isNaN()) { bx = gx; by = gy }
                 bx += (gx - bx) * minOf(1f, dt * 0.35f); by += (gy - by) * minOf(1f, dt * 0.35f)
                 val k = minOf(1f, dt * 5f)
-                vx += (((gx - bx) * 0.32f + page).coerceIn(-1f, 1f) - vx) * k
-                vy += ((-(gy - by) * 0.32f).coerceIn(-1f, 1f) - vy) * k
-                scene.draw(time, vx, vy, white)
-                if (power.isPowerSaveMode) last = 0L else gl.postDelayed(this, maxOf(1L, 33L - (SystemClock.uptimeMillis() - now)))
+                vx += (((gx - bx) * 0.5f + page).coerceIn(-1.3f, 1.3f) - vx) * k
+                vy += ((-(gy - by) * 0.5f).coerceIn(-1.3f, 1.3f) - vy) * k
+                // 手を触れなくても、視点がゆっくり左右に漂う
+                val sx = vx + 0.55f * kotlin.math.sin(time * 0.5f); val sy = vy + 0.3f * kotlin.math.sin(time * 0.37f)
+                if (!scene.draw(time, sx, sy, white)) scene.attach(surfaceHolder.surface)
+                val step = if (power.isPowerSaveMode) 66L else 33L
+                gl.postDelayed(this, maxOf(1L, step - (SystemClock.uptimeMillis() - now)))
             }
         }
 
@@ -69,7 +72,15 @@ class StoneWallpaper : WallpaperService() {
             stonePrefs(this@StoneWallpaper).run { white = getBoolean("white", false); registerOnSharedPreferenceChangeListener(this@Stone) }
         }
         override fun onSurfaceCreated(h: SurfaceHolder) { super.onSurfaceCreated(h); gl.post { scene.attach(h.surface) } }
-        override fun onSurfaceChanged(h: SurfaceHolder, f: Int, w: Int, hh: Int) { super.onSurfaceChanged(h, f, w, hh); gl.post { scene.size(w, hh); last = 0L; scene.draw(time, vx, vy, white) } }
+        override fun onSurfaceChanged(h: SurfaceHolder, f: Int, w: Int, hh: Int) { super.onSurfaceChanged(h, f, w, hh); gl.post { scene.size(w, hh) }; go() }
+        override fun onSurfaceRedrawNeeded(h: SurfaceHolder) { super.onSurfaceRedrawNeeded(h); go() }
+
+        /** 見えているなら必ず動かす。開閉で画面が作り直されたときも、ここから再開する */
+        private fun go() {
+            shown = isVisible
+            gl.removeCallbacks(frame)
+            if (shown) gl.post { last = 0L; gl.removeCallbacks(frame); frame.run() } else gl.post { scene.draw(time, vx, vy, white) }
+        }
         override fun onSurfaceDestroyed(h: SurfaceHolder) {
             shown = false; gl.removeCallbacks(frame)
             // 画面が消える前に、描画側が手を離すのを待つ
@@ -78,11 +89,12 @@ class StoneWallpaper : WallpaperService() {
             super.onSurfaceDestroyed(h)
         }
         override fun onVisibilityChanged(v: Boolean) {
-            shown = v; gl.removeCallbacks(frame); sensors.unregisterListener(this)
+            sensors.unregisterListener(this)
             if (v) {
                 sensors.getDefaultSensor(Sensor.TYPE_GRAVITY)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
-                gl.post { last = 0L; bx = Float.NaN }; gl.post(frame)
+                gl.post { bx = Float.NaN }
             }
+            go()
         }
         override fun onOffsetsChanged(x: Float, y: Float, sx: Float, sy: Float, px: Int, py: Int) { page = if (sx > 0f && sx < 1f) (x - 0.5f) * 0.9f else 0f }
         override fun onSensorChanged(e: SensorEvent) { gx = e.values[0]; gy = e.values[1] }
@@ -109,6 +121,7 @@ private class Scene(private val c: Context) {
     private val loc = HashMap<String, Int>()
 
     fun attach(s: android.view.Surface) {
+        if (!s.isValid) return
         try {
             if (dpy == EGL14.EGL_NO_DISPLAY) {
                 dpy = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY); val v = IntArray(2); EGL14.eglInitialize(dpy, v, 0, v, 1)
@@ -145,8 +158,10 @@ private class Scene(private val c: Context) {
 
     fun size(ww: Int, hh: Int) { w = ww; h = hh }
 
-    fun draw(t: Float, vx: Float, vy: Float, white: Boolean) {
-        if (win == EGL14.EGL_NO_SURFACE || prog == 0 || w == 0) return
+    /** 画面を失っていたら false */
+    fun draw(t: Float, vx: Float, vy: Float, white: Boolean): Boolean {
+        if (win == EGL14.EGL_NO_SURFACE || prog == 0) return false
+        if (w == 0) return true
         fun u(n: String) = loc.getOrPut(n) { GLES20.glGetUniformLocation(prog, n) }
         // 閉じた画面は像の上半身を、開いた画面は翼まで。どちらも下端は画面の外まで届かせる
         val tall = h > w * 1.5f
@@ -157,7 +172,7 @@ private class Scene(private val c: Context) {
         GLES20.glUniform3f(u("F"), s, x, maxOf(h - 1272f * s, -40f * s))
         GLES20.glUniform2f(u("V"), vx, vy); GLES20.glUniform1f(u("T"), t); GLES20.glUniform1f(u("W"), if (white) 1f else 0f)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-        EGL14.eglSwapBuffers(dpy, win)
+        return EGL14.eglSwapBuffers(dpy, win)
     }
 
     fun detach() {
