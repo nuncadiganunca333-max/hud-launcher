@@ -34,7 +34,7 @@ class PictureView(context: Context, private val pic: Bitmap, place: FloatArray?)
             shader = LinearGradient(x0, y0, x1, y1, intArrayOf(BG, BG and 0xFFFFFF or (0xBF shl 24), BG and 0xFFFFFF or (0x40 shl 24), BG and 0xFFFFFF),
                 floatArrayOf(0f, 0.45f, 0.8f, 1f), Shader.TileMode.CLAMP)
         })
-        fade(0f, 0f, 0f, h * 0.14f); fade(0f, h.toFloat(), 0f, h * 0.8f)
+        fade(0f, 0f, 0f, h * 0.14f); fade(0f, h.toFloat(), 0f, h * 0.76f)
         fade(0f, 0f, w * 0.1f, 0f); fade(w.toFloat(), 0f, w * 0.9f, 0f)
     }
 
@@ -68,6 +68,6 @@ class PictureView(context: Context, private val pic: Bitmap, place: FloatArray?)
         const val BG = 0xFF141518.toInt()
 
         /** 縦長の画面写真は上寄りの絵柄を少し大きく、ふつうの写真は全体を中央に */
-        private fun start(b: Bitmap) = if (b.height > b.width * 1.7f) floatArrayOf(1.22f, 0.505f, 0.232f) else floatArrayOf(1f, 0.5f, 0.5f)
+        private fun start(b: Bitmap) = if (b.height > b.width * 1.7f) floatArrayOf(1.22f, 0.505f, 0.246f) else floatArrayOf(1f, 0.5f, 0.5f)
     }
 }
