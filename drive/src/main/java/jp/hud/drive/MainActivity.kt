@@ -100,7 +100,8 @@ class MainActivity : Activity() {
             }
             private fun onCar(e: MotionEvent): Boolean {
                 val p = scenePlace()
-                return !opened && !swiped && abs(e.x - p.cx) < 190 * u && abs(e.y - p.cy) < 120 * u
+                val near = 24 * resources.displayMetrics.density
+                return !opened && !swiped && abs(e.x - x0) < near && abs(e.y - y0) < near && abs(e.x - p.cx) < 190 * u && abs(e.y - p.cy) < 120 * u
             }
         })
 

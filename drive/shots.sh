@@ -25,9 +25,9 @@ adb shell content call --uri content://media --method scan_volume --arg external
 adb shell input swipe 540 1020 540 1020 1200; sleep 5; snap a-menu
 tap 画像を選ぶ; sleep 8; snap b-picker
 adb shell uiautomator dump /sdcard/p.xml; adb pull /sdcard/p.xml shots/picker.xml
-adb shell input tap 180 1500; sleep 8; snap c-edit
+adb shell input tap 180 1690; sleep 8; snap c-edit
 adb shell input swipe 540 900 600 960 600; sleep 3; snap d-moved
-tap 決定; sleep 4; snap e-done
+tap 決定; sleep 6; snap e-done
 adb shell input swipe 540 1500 540 700 250; sleep 5; snap f-list; adb shell input keyevent 4; sleep 4
 adb shell wm size 1968x2184; sleep 6; snap 5-open-portrait
 adb shell wm size 2184x1968; sleep 6; snap 6-open
