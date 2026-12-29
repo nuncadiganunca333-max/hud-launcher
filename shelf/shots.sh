@@ -17,10 +17,10 @@ for k in -9 -6 -2 0 1; do S=$(( $(date +%s) + k*86400 ))000; adb shell content i
 adb logcat -c
 for w in 月カレンダー 日付と時計 アプリ棚; do adb shell am start -W -n $P/.MainActivity; sleep 6; [ $w = 月カレンダー ] && snap 1-app; tap $w; snap 2-pin-$w; tap "Add to home screen|Add automatically|ホーム画面に追加"; done
 adb shell input keyevent 3; sleep 6; snap 3-home
-adb shell input swipe 900 1200 150 1200 200; sleep 4; snap 4-home2
-adb shell input swipe 900 1200 150 1200 200; sleep 4; snap 5-home3
 tap 連絡; snap 6-tab
-tap "Phone|Messages|Contacts|電話"; snap 7-launched
-adb shell input keyevent 3; sleep 3
-adb logcat -d | grep -E "AndroidRuntime|jp.hud.shelf|RemoteViews" | tail -60 > shots/log.txt
+adb shell input swipe 150 1500 950 1500 150; sleep 4; snap 4-left
+adb shell input swipe 150 1500 950 1500 150; sleep 4; snap 5-left2
+adb shell input swipe 950 1500 150 1500 150; sleep 3; adb shell input swipe 950 1500 150 1500 150; sleep 3; adb shell input swipe 950 1500 150 1500 150; sleep 4; snap 7-right
+adb shell dumpsys appwidget | grep -A3 "jp.hud.shelf" | head -60 > shots/widgets.txt
+adb logcat -d | grep -E "FATAL|E AndroidRuntime|RemoteViews.*(rror|xcept)|W AppWidget" | tail -40 > shots/log.txt
 true
