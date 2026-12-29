@@ -119,6 +119,7 @@ class MainActivity : Activity() {
         override fun requestDisallowInterceptTouchEvent(no: Boolean) = Unit
 
         override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+            if (editor != null) return false
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { x0 = ev.x; y0 = ev.y; swiped = false; fromTop = list?.canScrollVertically(-1) != true }
                 MotionEvent.ACTION_MOVE -> if (!wide && !swiped) {
@@ -387,7 +388,7 @@ class MainActivity : Activity() {
     }
 
     private fun toggle(open: Boolean) {
-        if (wide || opened == open) return
+        if (wide || opened == open || editor != null) return
         opened = open
         scene.trunk = false; scene.surge(520); scene.drawer = open
         settle(true)
