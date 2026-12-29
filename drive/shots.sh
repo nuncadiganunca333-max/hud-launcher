@@ -22,6 +22,7 @@ tap() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdca
   echo "tap [$*]" >> shots/taps.txt; [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); }
 adb push shots/1-cover.png /sdcard/Pictures/test.png
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/test.png; sleep 5
+timeout 120 "$REAL" shell content call --uri content://media --method scan_volume --arg external_primary; sleep 3
 adb shell input swipe 540 1020 540 1020 1200; sleep 5; snap a-menu
 tap 画像を選ぶ; sleep 8; snap b-picker
 adb shell uiautomator dump /sdcard/p.xml; adb pull /sdcard/p.xml shots/picker.xml
