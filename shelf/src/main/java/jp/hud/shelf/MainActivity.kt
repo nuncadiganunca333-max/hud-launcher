@@ -29,15 +29,15 @@ class MainActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private var apps = emptyList<Pair<App, android.graphics.Bitmap>>()
     private lateinit var list: ListView
-    private lateinit var top: LinearLayout
+    private lateinit var head: LinearLayout
     private fun px(v: Int) = (v * d).toInt()
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         window.setDecorFitsSystemWindows(false)
-        top = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(24), 0, px(24), px(8)) }
+        head = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(24), 0, px(24), px(8)) }
         list = ListView(this).apply {
-            divider = null; clipToPadding = false; addHeaderView(top, null, false); adapter = rows
+            divider = null; clipToPadding = false; addHeaderView(head, null, false); adapter = rows
             setOnItemClickListener { _, _, n, _ -> apps.getOrNull(n - 1)?.first?.let(::move) }
             setOnApplyWindowInsetsListener { v, i -> val s = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); v.setPadding(s.left, s.top + px(12), s.right, s.bottom + px(16)); i }
         }
@@ -54,7 +54,7 @@ class MainActivity : Activity() {
     }
 
     private fun head() {
-        top.removeAllViews()
+        head.removeAllViews()
         title("ホームに置く")
         for ((n, k) in listOf("月カレンダー" to CalendarWidget::class.java, "日付と時計" to DateWidget::class.java, "アプリ棚" to ShelfWidget::class.java)) button(n) {
             val m = AppWidgetManager.getInstance(this)
@@ -85,9 +85,9 @@ class MainActivity : Activity() {
         }.show()
     }
 
-    private fun title(t: String) = top.addView(TextView(this).apply { text = t; textSize = 13f; setTextColor(0xFF9A9CA2.toInt()); setPadding(px(4), px(22), 0, px(8)) })
+    private fun title(t: String) = head.addView(TextView(this).apply { text = t; textSize = 13f; setTextColor(0xFF9A9CA2.toInt()); setPadding(px(4), px(22), 0, px(8)) })
 
-    private fun button(name: String, value: String = "", tap: () -> Unit) = top.addView(LinearLayout(this).apply {
+    private fun button(name: String, value: String = "", tap: () -> Unit) = head.addView(LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL; setPadding(px(18), 0, px(18), 0)
         background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), GradientDrawable().apply { cornerRadius = 16 * d; setColor(0xFF23252A.toInt()) }, null)
         addView(TextView(context).apply { text = name; textSize = 16f; setTextColor(0xFFF0F0F2.toInt()) }, LinearLayout.LayoutParams(0, -2, 1f))
