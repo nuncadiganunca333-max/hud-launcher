@@ -9,3 +9,4 @@ rootProject.name = "HudLauncher"
 include(":app")
 include(":drive")
 include(":shelf")
+include(":stone")
