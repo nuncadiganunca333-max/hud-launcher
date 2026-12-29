@@ -1,0 +1,5 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="280dp" android:minHeight="170dp" android:minResizeWidth="180dp" android:minResizeHeight="110dp"
+    android:targetCellWidth="5" android:targetCellHeight="3" android:maxResizeWidth="1000dp" android:maxResizeHeight="1000dp"
+    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="1800000" android:initialLayout="@layout/w_shelf"
+    android:previewLayout="@layout/w_shelf" android:widgetCategory="home_screen" />

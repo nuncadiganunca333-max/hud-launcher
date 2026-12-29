@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <package android:name="com.google.android.calendar" />
+    </queries>
+    <application android:allowBackup="true" android:label="@string/app" android:icon="@mipmap/ic_launcher" android:theme="@style/Main">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity>
+        <activity android:name=".LaunchActivity" android:exported="false" android:theme="@style/Ghost" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true" />
+        <receiver android:name=".CalendarWidget" android:exported="true" android:label="@string/w_calendar">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_calendar" />
+        </receiver>
+        <receiver android:name=".DateWidget" android:exported="true" android:label="@string/w_date">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_date" />
+        </receiver>
+        <receiver android:name=".ShelfWidget" android:exported="true" android:label="@string/w_shelf">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_shelf" />
+        </receiver>
+        <receiver android:name=".Refresh" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PROVIDER_CHANGED" />
+                <data android:scheme="content" android:host="com.android.calendar" />
+            </intent-filter>
+        </receiver>
+        <service android:name=".ShelfService" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
+    </application>
+</manifest>

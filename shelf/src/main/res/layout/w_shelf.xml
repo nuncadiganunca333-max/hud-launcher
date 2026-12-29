@@ -1,0 +1,5 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="10dp">
+    <LinearLayout android:id="@+id/tabs" android:layout_width="match_parent" android:layout_height="44dp" android:orientation="horizontal" />
+    <GridView android:id="@+id/grid" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp"
+        android:numColumns="auto_fit" android:columnWidth="60dp" android:stretchMode="columnWidth" android:verticalSpacing="8dp" android:scrollbars="none" android:listSelector="@android:color/transparent" />
+</LinearLayout>

@@ -1,0 +1,34 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+android {
+    namespace = "jp.hud.shelf"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "jp.hud.shelf"
+        minSdk = 31
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1"
+    }
+    signingConfigs {
+        create("fixed") {
+            storeFile = file("../app/hud.keystore")
+            storePassword = "hudlauncher"
+            keyAlias = "hud"
+            keyPassword = "hudlauncher"
+        }
+    }
+    buildTypes {
+        debug { signingConfig = signingConfigs.getByName("fixed") }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+}
