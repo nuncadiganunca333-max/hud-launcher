@@ -56,12 +56,18 @@ class MainActivity : Activity() {
     private var apps: List<App> = emptyList()
     private var pendingId = -1
 
+    private var car: Bitmap? = null
+    private var picture: PictureView? = null
+    private var editor: View? = null
+    private val carFile get() = java.io.File(filesDir, "car.webp")
+
     private var home: View? = null
     private var drawer: View? = null
     private var chevron: View? = null
     private var list: ScrollView? = null
     private val heads = HashMap<Int, View>()
     private var opened = false
+    private var resumed = false
     private var wide = false
     private var u = 1f
     private var top = 0
@@ -84,14 +90,17 @@ class MainActivity : Activity() {
         private val g = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent) = true
             override fun onSingleTapUp(e: MotionEvent): Boolean {
-                val p = scenePlace()
-                if (!opened && !swiped && abs(e.x - p.cx) < 170 * u && abs(e.y - p.cy) < 110 * u) { scene.trunk = !scene.trunk; tick(this@Root) }
+                if (car == null && onCar(e)) { scene.trunk = !scene.trunk; tick(this@Root) }
                 return true
             }
             override fun onLongPress(e: MotionEvent) {
                 if (swiped) return
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                start(Intent(Settings.ACTION_HOME_SETTINGS))
+                if (onCar(e)) carMenu() else start(Intent(Settings.ACTION_HOME_SETTINGS))
+            }
+            private fun onCar(e: MotionEvent): Boolean {
+                val p = scenePlace()
+                return !opened && !swiped && abs(e.x - p.cx) < 190 * u && abs(e.y - p.cy) < 120 * u
             }
         })
 
@@ -135,8 +144,9 @@ class MainActivity : Activity() {
         window.isNavigationBarContrastEnforced = false
         window.isStatusBarContrastEnforced = false
         host = AppWidgetHost(this, 5120)
+        if (carFile.exists()) car = android.graphics.BitmapFactory.decodeFile(carFile.path)
         scene = SceneView(this)
-        root = Root()
+        root = Root().apply { setBackgroundColor(PictureView.BG) }
         ui = FrameLayout(this)
         root.addView(scene, FrameLayout.LayoutParams(-1, -1))
         root.addView(ui, FrameLayout.LayoutParams(-1, -1))
@@ -159,14 +169,14 @@ class MainActivity : Activity() {
 
     override fun onStart() { super.onStart(); try { host.startListening() } catch (_: Exception) { } }
     override fun onStop() { super.onStop(); try { host.stopListening() } catch (_: Exception) { } }
-    override fun onResume() { super.onResume(); scene.start() }
-    override fun onPause() { super.onPause(); scene.stop() }
+    override fun onResume() { super.onResume(); resumed = true; if (car == null) scene.start() }
+    override fun onPause() { super.onPause(); resumed = false; scene.stop() }
     override fun onDestroy() { launcher.unregisterCallback(changes); worker.shutdown(); super.onDestroy() }
-    override fun onNewIntent(intent: Intent?) { super.onNewIntent(intent); toggle(false); scene.trunk = false; list?.scrollTo(0, 0) }
+    override fun onNewIntent(intent: Intent?) { super.onNewIntent(intent); endEdit(); toggle(false); scene.trunk = false; list?.scrollTo(0, 0) }
     override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); root.post { build() } }
 
     @Deprecated("Deprecated in Java")
-    override fun onBackPressed() { if (opened) toggle(false) }
+    override fun onBackPressed() { if (editor != null) endEdit() else if (opened) toggle(false) }
 
     // ---------- アプリ ----------
     private fun load() {
@@ -243,10 +253,17 @@ class MainActivity : Activity() {
         wide = w / resources.displayMetrics.density >= 600 && w > h * 0.8f
         u = if (wide) min(w / 832f, h / 750f) else min(w / 400f, h / 860f)
         if (wide != was) { opened = false; scene.drawer = false }
+        endEdit()
+        scene.visibility = if (car == null) View.VISIBLE else View.GONE
         scene.place(scenePlace())
         val keep = list?.scrollY ?: 0
         (slot.parent as? android.view.ViewGroup)?.removeView(slot)
-        ui.removeAllViews(); heads.clear(); home = null; drawer = null; chevron = null; list = null
+        ui.removeAllViews(); heads.clear(); home = null; drawer = null; chevron = null; list = null; picture = null
+        car?.let { b ->
+            val fw = if (wide) 440f else w / u; val fh = fw * 0.7f
+            val saved = prefs.getString("car", null)?.split(",")?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 3 }?.toFloatArray()
+            picture = PictureView(this, b, saved).also { ui.addView(it, box(0f, carY() - fh / 2, fw, fh)) }
+        }
         clock()
         val sw = if (wide) 336f else 344f
         val left = if (wide) 220f - sw / 2 else (w / u - sw) / 2
@@ -375,7 +392,7 @@ class MainActivity : Activity() {
 
     private fun settle(anim: Boolean) {
         val d = drawer ?: return
-        val hide = listOfNotNull(home, slot)
+        val hide = listOfNotNull(home, slot, picture)
         chevron?.contentDescription = if (opened) "戻る" else "すべてのアプリ"
         if (!anim) {
             (hide + d).forEach { it.animate().cancel() }
@@ -392,6 +409,65 @@ class MainActivity : Activity() {
             .setDuration(ms).setInterpolator(DecelerateInterpolator(2f)).withEndAction { if (!opened) d.visibility = View.INVISIBLE }.start()
         hide.forEach { v -> v.animate().alpha(if (opened) 0f else 1f).setDuration(ms / 2).withEndAction { if (opened) v.visibility = View.INVISIBLE }.start() }
         chevron?.animate()?.rotation(if (opened) 180f else 0f)?.setDuration(ms)?.start()
+    }
+
+    // ---------- 車の画像 ----------
+    private fun carMenu() {
+        val names = if (car == null) arrayOf("画像を選ぶ") else arrayOf("位置を合わせる", "画像を選ぶ", "立体の車に戻す")
+        AlertDialog.Builder(this).setItems(names) { _, i ->
+            when (names[i]) {
+                "位置を合わせる" -> edit()
+                "画像を選ぶ" -> pickCar()
+                else -> { carFile.delete(); prefs.edit().remove("car").apply(); car = null; build(); if (resumed) scene.start() }
+            }
+        }.show()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun pickCar() {
+        val i = if (Build.VERSION.SDK_INT >= 33) Intent(android.provider.MediaStore.ACTION_PICK_IMAGES).setType("image/*")
+        else Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
+        try { startActivityForResult(i, PICTURE) } catch (_: Exception) { Toast.makeText(this, "画像を選ぶ画面を開けませんでした", Toast.LENGTH_SHORT).show() }
+    }
+
+    /** 選んだ画像はアプリの中に写しを取り、外へは出さない */
+    private fun saveCar(uri: android.net.Uri) = worker.execute {
+        val b = try {
+            android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(contentResolver, uri)) { d, info, _ ->
+                d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                val k = maxOf(info.size.width, info.size.height) / 2800f
+                if (k > 1) d.setTargetSize((info.size.width / k).toInt(), (info.size.height / k).toInt())
+            }.also { b -> carFile.outputStream().use { b.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 60, it) } }
+        } catch (_: Exception) { null }
+        runOnUiThread {
+            if (isDestroyed) return@runOnUiThread
+            if (b == null) { Toast.makeText(this, "この画像は読み込めませんでした", Toast.LENGTH_SHORT).show(); return@runOnUiThread }
+            prefs.edit().remove("car").apply()
+            scene.stop(); car = b; build(); edit()
+        }
+    }
+
+    /** なぞって動かし、つまんで大きさを変える */
+    private fun edit() {
+        val p = picture ?: return
+        endEdit()
+        listOfNotNull(home, slot, chevron, drawer.takeIf { wide }).forEach { it.alpha = 0.12f }
+        editor = FrameLayout(this).apply {
+            setOnTouchListener { v, ev -> if (ev.actionMasked == MotionEvent.ACTION_UP) v.performClick(); p.move(ev) }
+            addView(TextView(context).apply {
+                text = "決定"; gravity = Gravity.CENTER
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, 16f * u); setTextColor(0xFF141518.toInt())
+                background = GradientDrawable().apply { cornerRadius = 28f * u; setColor(0xFFE4E5E8.toInt()) }
+                setOnClickListener { tick(it); endEdit() }
+            }, box((if (wide) 220f else root.width / u / 2) - 80f, slotY() + 37f, 160f, 56f))
+        }.also { ui.addView(it, FrameLayout.LayoutParams(-1, -1)) }
+    }
+
+    private fun endEdit() {
+        val e = editor ?: return
+        editor = null; ui.removeView(e)
+        picture?.let { prefs.edit().putString("car", it.place.joinToString(",")).apply() }
+        listOfNotNull(home, slot, chevron, drawer.takeIf { wide }).forEach { it.alpha = 1f }
     }
 
     // ---------- テスラ公式ウィジェット ----------
@@ -472,11 +548,12 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == PICTURE) { data?.data?.takeIf { resultCode == RESULT_OK }?.let { saveCar(it) }; return }
         val id = pendingId
         if (id == -1) return
         if (resultCode != RESULT_OK) { host.deleteAppWidgetId(id); pendingId = -1; return }
         when (requestCode) { BIND -> configure(id); CONFIG -> finishWidget(id) }
     }
 
-    private companion object { const val BIND = 1; const val CONFIG = 2 }
+    private companion object { const val BIND = 1; const val CONFIG = 2; const val PICTURE = 3 }
 }
